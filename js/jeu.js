@@ -1,0 +1,706 @@
+// =====================================================================
+//  iMotus v2 — logique du jeu, écrans et réglages
+//  (repris de ViewControllerPlay.swift et enrichi : modes, points, stats,
+//   langues, thèmes, clavier du téléphone, ajustement automatique)
+// =====================================================================
+{
+const C = window.CONFIG, t = I18N.t;
+const $ = id => document.getElementById(id);
+const html = document.documentElement;
+
+// ---------------- Stockage local (préférences, stats, défis) ----------------
+const stock = {
+  lire(k, d) { try { const v = localStorage.getItem("imotus2." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  ecrire(k, v) { try { localStorage.setItem("imotus2." + k, JSON.stringify(v)); } catch (e) {} }
+};
+const P = Object.assign({
+  lang: null, n: 6, theme: "neon", clavier: "dessine", dico: true, chronoVisible: true,
+  indices: true, son: true, musique: 0, vibrer: true, contraste: false
+}, stock.lire("prefs", {}));
+const sauverP = () => stock.ecrire("prefs", P);
+const STATS = stock.lire("stats", {});
+const DEFIS = stock.lire("defis", {});
+let motsDepuisPub = stock.lire("pubCompteur", 0);
+
+function stats(lang = P.lang, n = P.n) {
+  const k = lang + "|" + n;
+  return STATS[k] || (STATS[k] = { joues: 0, gagnes: 0, serie: 0, mSerie: 0, dist: [0, 0, 0, 0, 0, 0], mScore: 0, mTemps: 0, tTemps: 0, nTemps: 0, chronoMots: 0, serieRecord: 0 });
+}
+const sauverStats = () => stock.ecrire("stats", STATS);
+
+// ---------------- Utilitaires ----------------
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const fmtTemps = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const fmtNb = v => new Intl.NumberFormat(I18N.code).format(v);
+const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const famille = l => l === "ru" ? "ru" : l === "ar" ? "ar" : "latin";
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function normaliser(s, lang = P.lang) {
+  const f = famille(lang), aj = C.AJUSTE[f], al = C.ALPHABETS[f];
+  let out = "";
+  for (let ch of s.toLocaleUpperCase(lang === "ar" ? "en" : lang)) { if (aj[ch] !== undefined) ch = aj[ch]; for (const c of ch) if (al.includes(c)) out += c; }
+  return out;
+}
+function vibrer(p) { if (P.vibrer && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+let toastT;
+function toast(msg) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1800); }
+function message(h) { $("message").innerHTML = h; }
+
+// ---------------- Écrans ----------------
+const ECRANS = ["ecranAccueil", "ecranJeu", "ecranStats", "ecranReglages"];
+function montrer(id) {
+  ECRANS.forEach(e => $(e).classList.toggle("cache", e !== id));
+  if (id === "ecranAccueil") majAccueil();
+  if (id === "ecranStats") majStats();
+  if (id === "ecranReglages") majReglages();
+  if (id === "ecranJeu") requestAnimationFrame(ajuster);
+  verifierOrientation();
+}
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => { Sons.jouer("clic"); montrer(b.dataset.ecran); });
+
+// =====================================================================
+//  ACCUEIL
+// =====================================================================
+function majAccueil() {
+  $("nomJeu").textContent = C.NOM_JEU;
+  majPastillesLangue();
+  document.querySelectorAll("#choixLongueur button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === P.n));
+  $("choixLongueur").setAttribute("aria-label", t("home.letters"));
+  const s = stats();
+  $("chScore").textContent = s.mScore ? fmtNb(s.mScore) : "–";
+  $("chTemps").textContent = s.mTemps ? fmtTemps(s.mTemps) : "–";
+  $("chVict").textContent = s.joues ? Math.round(100 * s.gagnes / s.joues) + " %" : "–";
+  majDefi();
+}
+function majDefi() {
+  const d = new Date(), cle = `${aujourdhui()}|${P.lang}|${P.n}`, etat = DEFIS[cle];
+  $("defiDate").textContent = new Intl.DateTimeFormat(I18N.code, { weekday: "long", day: "numeric", month: "long" }).format(d);
+  const minuit = new Date(d); minuit.setHours(24, 0, 0, 0);
+  const reste = Math.max(0, Math.floor((minuit - d) / 60000));
+  const rTxt = `${String(Math.floor(reste / 60)).padStart(2, "0")}:${String(reste % 60).padStart(2, "0")}`;
+  let cases = "";
+  if (etat && etat.fini) {
+    const der = etat.lignes[etat.lignes.length - 1] || "";
+    cases = [...der].map(r => `<i class="${r === "r" ? "r" : ""}"></i>`).join("");
+    $("defiSous").textContent = etat.gagne ? t("home.dailyDone", { n: etat.lignes.length }) : t("home.dailyFailed");
+  } else {
+    cases = Array.from({ length: P.n }, (_, i) => `<i class="${i === 0 ? "r" : ""}">${i === 0 && etat && etat.premiere ? echapper(etat.premiere) : ""}</i>`).join("");
+    $("defiSous").textContent = t("home.dailySub", { t: rTxt });
+  }
+  $("defiCases").innerHTML = cases;
+  // Première lettre du défi (sans révéler le mot)
+  if (!etat) DICO.duJour(P.lang, P.n, aujourdhui()).then(m => {
+    const i = $("defiCases").querySelector("i"); if (i && !(DEFIS[cle] && DEFIS[cle].fini)) i.textContent = m[0];
+  }).catch(() => {});
+}
+setInterval(() => { if (!$("ecranAccueil").classList.contains("cache")) majDefi(); }, 30000);
+
+document.querySelectorAll("#choixLongueur button").forEach(b => b.onclick = () => {
+  P.n = +b.dataset.n; sauverP(); Sons.jouer("clic"); majAccueil(); DICO.charger(P.lang, P.n).catch(() => {});
+});
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => lancer(b.dataset.mode));
+$("carteDefi").onclick = () => {
+  const etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
+  if (etat && etat.fini) { toast(t("result.tomorrow")); return; }
+  lancer("defi");
+};
+
+// ---------------- Langue : bouton rapide EN ↔ FR + liste complète ----------------
+function majPastillesLangue() {
+  const versEn = I18N.code !== "en";
+  ["btnLangueRapide", "btnLangueRapide2"].forEach(id => {
+    const b = $(id);
+    b.textContent = versEn ? "EN" : "FR";
+    b.setAttribute("aria-label", versEn ? "English" : "Français");
+    b.title = versEn ? "English" : "Français";
+  });
+  $("btnLangues").setAttribute("aria-label", t("lang.title") + " · Language");
+}
+const basculeRapide = () => changerLangue(I18N.code !== "en" ? "en" : "fr");
+$("btnLangueRapide").onclick = basculeRapide;
+$("btnLangueRapide2").onclick = basculeRapide;
+$("btnLangues").onclick = ouvrirLangues;
+$("rowLangue").onclick = ouvrirLangues;
+async function ouvrirLangues() {
+  await Promise.all(C.LANGUES.map(l => I18N.charger(l)));
+  $("listeLangues").innerHTML = C.LANGUES.map(l => `<button data-lang="${l}" aria-pressed="${l === I18N.code}" lang="${l}">${echapper(I18N.nom(l))}</button>`).join("");
+  $("fenLangues").classList.remove("cache");
+}
+$("fenLangues").addEventListener("click", e => {
+  const b = e.target.closest("[data-lang]");
+  if (b) { changerLangue(b.dataset.lang); $("fenLangues").classList.add("cache"); }
+  else if (e.target.id === "fenLangues" || e.target.id === "fermerLangues") $("fenLangues").classList.add("cache");
+});
+async function changerLangue(code) {
+  await I18N.utiliser(code);
+  P.lang = I18N.code; sauverP();
+  Sons.jouer("clic");
+  const visible = ECRANS.find(e => !$(e).classList.contains("cache")) || "ecranAccueil";
+  if (visible === "ecranJeu") { arreterSession(); montrer("ecranAccueil"); } else montrer(visible);
+  dessinerClavier();
+  DICO.charger(P.lang, P.n).catch(() => {});
+}
+
+// =====================================================================
+//  SESSION ET PARTIE
+// =====================================================================
+let S = null;   // session : mode, points, série, mots trouvés, temps restant
+let G = null;   // mot en cours
+let tic = null;
+
+async function lancer(mode) {
+  Sons.precharger(); Sons.jouer("clic");
+  S = { mode, lang: P.lang, n: P.n, points: 0, serieSession: 0, trouves: 0, restant: C.CHRONO_SECONDES, dernier: "" };
+  montrer("ecranJeu");
+  $("hudMode").textContent = `${t({ classique: "mode.classic", chrono: "mode.chrono", serie: "mode.streak", entrainement: "mode.practice", defi: "mode.daily" }[mode])} · ${t("game.letters", { n: S.n })}`;
+  $("hudSerie").classList.toggle("cache", mode === "entrainement" || mode === "defi");
+  $("anneau").classList.toggle("cache", mode === "entrainement" || (!P.chronoVisible && mode !== "chrono"));
+  clearInterval(tic); tic = setInterval(battement, 1000);
+  await nouveauMot();
+}
+function arreterSession() { clearInterval(tic); tic = null; S = null; G = null; fermerSaisieNative(); }
+
+async function nouveauMot() {
+  if (!S) return;
+  let mot;
+  try {
+    mot = S.mode === "defi" ? await DICO.duJour(S.lang, S.n, aujourdhui()) : await DICO.auHasard(S.lang, S.n, G && G.mot);
+  } catch (e) { message(t("common.loading")); return; }
+  G = {
+    mot, ligne: 0, fini: false, verrou: false, secondes: 0, aide: false,
+    aidesRestantes: S.mode === "entrainement" ? Infinity : 1,
+    connues: Array(S.n).fill(""), reveles: Array(S.n).fill(""), lignes: [], touches: {}, saisie: [mot[0]]
+  };
+  G.connues[0] = G.reveles[0] = mot[0];
+  if (S.mode === "defi") DEFIS[`${aujourdhui()}|${S.lang}|${S.n}`] = { fini: false, premiere: mot[0], lignes: [] };
+  construireGrille(); dessinerLigne(); dessinerClavier(); majHud();
+  message(t("game.start", { n: S.n, l: mot[0] }));
+  ajuster();
+  if (P.clavier === "natif") ouvrirSaisieNative();
+}
+
+// ---------------- Grille ----------------
+function construireGrille() {
+  $("plateau").style.setProperty("--n", S.n);
+  $("grille").innerHTML = Array.from({ length: C.ESSAIS }, (_, l) =>
+    `<div class="ligne" id="l${l}">${Array.from({ length: S.n }, (_, c) => `<div class="c" id="c${l}-${c}"><i></i><b></b></div>`).join("")}</div>`).join("");
+  $("progression").innerHTML = Array.from({ length: C.ESSAIS }, () => "<i></i>").join("");
+}
+const cas = (l, c) => $(`c${l}-${c}`);
+const indiceAffiche = c => P.indices ? G.connues[c] : G.reveles[c];
+const motCourant = () => Array.from({ length: S.n }, (_, c) => G.saisie[c] || indiceAffiche(c) || "");
+
+function dessinerLigne() {
+  [...$("progression").children].forEach((e, i) => { e.className = i < G.ligne ? "fait" : i === G.ligne && !G.fini ? "ici" : ""; });
+  if (G.fini || G.ligne >= C.ESSAIS) return;
+  for (let c = 0; c < S.n; c++) {
+    const e = cas(G.ligne, c), b = e.querySelector("b");
+    e.classList.remove("ind", "cur");
+    if (G.saisie[c]) b.textContent = G.saisie[c];
+    else if (indiceAffiche(c)) { b.textContent = indiceAffiche(c); e.classList.add("ind"); }
+    else b.textContent = "";
+    if (c === G.saisie.length && !G.verrou) e.classList.add("cur");
+  }
+  majPotentiel();
+}
+
+// ---------------- Points ----------------
+const multiplicateur = () => {
+  if (!S || S.mode === "entrainement" || S.mode === "defi") return 1;
+  const serie = S.mode === "classique" ? stats(S.lang, S.n).serie : S.serieSession;
+  return 1 + C.SERIE_PAS * Math.min(serie, C.SERIE_MAX);
+};
+function calculPoints(essais, secondes, aide) {
+  const base = (C.ESSAIS + 1 - essais) * C.POINTS_PAR_ESSAI;
+  const vitesse = (S.mode === "classique" || S.mode === "defi" || S.mode === "serie") ? Math.max(0, C.BONUS_VITESSE_MAX - secondes) : 0;
+  const m = multiplicateur(), avantSerie = base + vitesse;
+  let total = Math.round(avantSerie * m);
+  const bonusSerie = total - avantSerie;
+  if (aide) total = Math.floor(total / 2);
+  return { base, vitesse, bonusSerie, m, total, aide };
+}
+function majPotentiel() {
+  if (!G || G.fini) return;
+  const p = calculPoints(G.ligne + 1, G.secondes, G.aide).total;
+  message(`${echapper(t("game.try", { i: G.ligne + 1, t: C.ESSAIS }))} · <b>${echapper(t("game.ifFound", { p: fmtNb(p) }))}</b>`);
+}
+function majHud() {
+  $("hudPoints").textContent = fmtNb(S.points);
+  const serie = S.mode === "classique" ? stats(S.lang, S.n).serie : S.serieSession;
+  $("hudSerieN").textContent = S.mode === "chrono" ? `${S.trouves}` : `×${serie}`;
+  $("btnIndice").disabled = !G || G.fini || G.aidesRestantes <= 0;
+  majChrono();
+}
+function majChrono() {
+  const a = $("anneau"), plein = $("anneauPlein");
+  if (!S) return;
+  if (S.mode === "chrono") {
+    $("hudTemps").textContent = fmtTemps(S.restant);
+    plein.style.strokeDashoffset = 138.2 * (1 - S.restant / C.CHRONO_SECONDES);
+    a.classList.toggle("alerte", S.restant <= 10);
+  } else if (G) {
+    $("hudTemps").textContent = fmtTemps(G.secondes);
+    plein.style.strokeDashoffset = 138.2 * (1 - (G.secondes % 60) / 60);
+    a.classList.remove("alerte");
+  }
+}
+function battement() {
+  if (!S || !G || document.hidden || modaleOuverte()) return;
+  if (S.mode === "chrono") {
+    if (S.restant > 0 && !G.fini) { S.restant--; majChrono(); if (S.restant <= 5 && S.restant > 0) Sons.jouer("clic"); }
+    if (S.restant === 0 && !S.termine) { S.termine = true; finSession("chrono"); }
+  } else if (!G.fini) { G.secondes++; majChrono(); if (G.secondes % 5 === 0) majPotentiel(); }
+}
+const modaleOuverte = () => [...document.querySelectorAll(".voile")].some(v => !v.classList.contains("cache"));
+
+// ---------------- Saisie ----------------
+function taper(l) {
+  if (!G || G.fini || G.verrou || G.saisie.length >= S.n) return;
+  G.saisie.push(l); Sons.jouer("clic"); dessinerLigne();
+}
+function effacer() {
+  if (!G || G.fini || G.verrou || G.saisie.length <= 1) return;
+  G.saisie.pop(); Sons.jouer("clic"); dessinerLigne();
+}
+
+// ---------------- Vérification (rouges puis jaunes, lettres doubles gérées) ----------------
+function evaluer(essai, mot) {
+  const res = Array(mot.length).fill("x"), reste = {};
+  for (let i = 0; i < mot.length; i++) { if (essai[i] === mot[i]) res[i] = "r"; else reste[mot[i]] = (reste[mot[i]] || 0) + 1; }
+  for (let i = 0; i < mot.length; i++) { if (res[i] !== "r" && reste[essai[i]]) { res[i] = "y"; reste[essai[i]]--; } }
+  return res;
+}
+
+async function valider() {
+  if (!G || G.fini || G.verrou) return;
+  const essai = motCourant();
+  if (essai.some(x => !x)) return refuser(t("game.needLetters", { n: S.n }));
+  const mot = essai.join(""), g = G;
+  g.verrou = true; dessinerLigne();
+  const ok = !P.dico || await DICO.existe(S.lang, S.n, mot).catch(() => true);
+  if (g !== G) return;
+
+  if (!ok) {
+    essai.forEach((x, c) => { cas(g.ligne, c).querySelector("b").textContent = x; cas(g.ligne, c).classList.remove("ind", "cur"); });
+    $("l" + g.ligne).classList.add("inexistant");
+    g.lignes.push("x".repeat(S.n));
+    Sons.jouer("inexistant"); vibrer(80);
+    message(echapper(t("game.notInDict")));
+    await pause(750);
+    return ligneSuivante();
+  }
+
+  const res = evaluer(essai, g.mot);
+  for (let c = 0; c < S.n; c++) {                      // apparition progressive, une lettre à la fois
+    if (g !== G) return;
+    const e = cas(g.ligne, c);
+    e.querySelector("b").textContent = essai[c];
+    e.classList.remove("ind", "cur"); e.classList.add(res[c]);
+    Sons.jouer(res[c] === "r" ? "rouge" : res[c] === "y" ? "jaune" : "absente");
+    if (res[c] === "r") { g.connues[c] = essai[c]; vibrer(15); }
+    const k = g.touches[essai[c]];
+    if (res[c] === "r" || (res[c] === "y" && k !== "r") || !k) g.touches[essai[c]] = res[c];
+    await pause(C.DELAI_LETTRE);
+  }
+  g.lignes.push(res.join(""));
+  dessinerClavier();
+  if (res.every(x => x === "r")) return finMot(true);
+  ligneSuivante();
+}
+function ligneSuivante() {
+  G.ligne++;
+  if (G.ligne >= C.ESSAIS) return finMot(false);
+  G.saisie = [G.mot[0]]; G.verrou = false;
+  dessinerLigne(); majHud();
+}
+function refuser(msg) {
+  const l = $("l" + G.ligne); l.classList.remove("secoue"); void l.offsetWidth; l.classList.add("secoue");
+  Sons.jouer("inexistant"); vibrer(60); message(echapper(msg));
+}
+
+// ---------------- Indice ----------------
+function indice() {
+  if (!G || G.fini || G.verrou) return;
+  if (G.aidesRestantes <= 0) { Sons.jouer("inexistant"); return toast(t("game.hintUsed")); }
+  const c = G.connues.findIndex((x, i) => x !== G.mot[i]);
+  if (c < 0) return;
+  G.aidesRestantes--; G.aide = S.mode !== "entrainement";
+  G.connues[c] = G.reveles[c] = G.mot[c];
+  if (G.saisie.length > c) G.saisie.length = Math.max(1, c);
+  Sons.jouer("aide"); dessinerLigne(); majHud();
+  cas(G.ligne, c).classList.add("aide");
+  toast(t("game.hintGiven", { i: c + 1 }));
+}
+$("btnIndice").onclick = indice;
+
+// ---------------- Fin d'un mot ----------------
+async function finMot(gagne) {
+  const g = G; g.fini = true; g.verrou = true; dessinerLigne(); fermerSaisieNative();
+  const essais = g.lignes.length;
+  const p = gagne ? calculPoints(essais, g.secondes, g.aide) : null;
+  const st = stats(S.lang, S.n);
+  let record = false;
+
+  // Statistiques (pas en entraînement)
+  if (S.mode !== "entrainement") {
+    st.joues++;
+    if (gagne) {
+      st.gagnes++; st.dist[essais - 1]++;
+      if (S.mode !== "chrono") { st.tTemps += g.secondes; st.nTemps++; if (!st.mTemps || g.secondes < st.mTemps) { st.mTemps = g.secondes; record = true; } }
+      if (p.total > st.mScore) { st.mScore = p.total; record = true; }
+      if (S.mode === "classique" || S.mode === "defi") { st.serie++; st.mSerie = Math.max(st.mSerie, st.serie); }
+    } else if (S.mode === "classique" || S.mode === "defi") st.serie = 0;
+    sauverStats();
+  }
+  if (gagne) { S.points += p.total; S.trouves++; S.serieSession++; }
+  S.dernier = g.mot;
+  if (S.mode === "defi") { DEFIS[`${aujourdhui()}|${S.lang}|${S.n}`] = { fini: true, gagne, lignes: g.lignes, premiere: g.mot[0] }; stock.ecrire("defis", DEFIS); }
+  majHud();
+
+  // Animation et sons
+  if (gagne) {
+    const l = $("l" + (essais - 1)); [...l.children].forEach((c, k) => c.style.setProperty("--k", k)); l.classList.add("gagne");
+    Sons.jouer("gagne"); vibrer([30, 40, 30]);
+    if (C.APPLAUDISSEMENTS) setTimeout(() => Sons.jouer("applaudir"), 450);
+    confettis();
+  } else {
+    // Comme displayWord() de la version Swift :
+    // 1) musique de la perte  2) attente 2 s  3) le mot s'écrit en rouge sur la dernière ligne,
+    //    une lettre toutes les 1/3 s avec le son de la lettre rouge  4) attente 1 s puis l'explication
+    Sons.jouer("perdu"); vibrer(200);
+    message(echapper(t("result.lost")));
+    await pause(C.ATTENTE_PERTE);
+    if (g !== G) return;
+    const derniere = Math.min(g.ligne, C.ESSAIS) - 1;
+    const ligne = $("l" + derniere);
+    ligne.classList.remove("inexistant");
+    for (let c = 0; c < S.n; c++) {
+      if (g !== G) return;
+      const e = cas(derniere, c);
+      e.className = "c"; void e.offsetWidth;
+      e.querySelector("b").textContent = g.mot[c];
+      e.classList.add("r");
+      Sons.jouer("rouge");
+      await pause(C.DELAI_REVELATION);
+    }
+  }
+
+  // Suite selon le mode
+  if (S.mode === "chrono") {
+    if (gagne) toast(`+${fmtNb(p.total)} ${t("game.pts")}`);
+    await pause(gagne ? 1100 : 1000);
+    if (S && !S.termine && g === G) nouveauMot();
+    return;
+  }
+  if (S.mode === "serie" && !gagne) { await pause(1000); return finSession("serie"); }
+
+  await pause(gagne ? 2300 : 1000);
+  if (g !== G) return;
+  if (S.mode !== "entrainement") { motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub); await Pub.peutEtre(motsDepuisPub); }
+  afficherResultat(gagne, p, record, g);
+}
+
+function afficherResultat(gagne, p, record, g) {
+  $("resRecord").classList.toggle("cache", !record);
+  const titre = $("resTitre");
+  titre.textContent = gagne ? t("result.found") : t("result.lost");
+  titre.classList.toggle("perdu", !gagne);
+  $("resMot").innerHTML = [...g.mot].map(x => `<i>${echapper(x)}</i>`).join("");
+  const serie = S.mode === "classique" || S.mode === "defi" ? stats(S.lang, S.n).serie : S.serieSession;
+  $("resChiffres").innerHTML = [
+    [gagne ? `${g.lignes.length}/${C.ESSAIS}` : `–/${C.ESSAIS}`, t("result.tries")],
+    [fmtTemps(g.secondes), t("result.time")],
+    [S.mode === "entrainement" ? "–" : `×${serie}`, t("result.streak")]
+  ].map(([v, l]) => `<div><b>${echapper(v)}</b><small>${echapper(l)}</small></div>`).join("");
+  const pts = $("resPoints");
+  if (gagne && S.mode !== "entrainement") {
+    pts.classList.remove("cache");
+    pts.innerHTML = [
+      [t("result.base", { n: g.lignes.length }), `+${fmtNb(p.base)}`],
+      [t("result.speed"), `+${fmtNb(p.vitesse)}`],
+      [t("result.streakBonus", { n: p.m.toFixed(1) }), `+${fmtNb(p.bonusSerie)}`],
+      [t("result.hintPenalty"), p.aide ? "÷ 2" : "0"]
+    ].map(([a, b]) => `<div><span>${echapper(a)}</span><b>${echapper(b)}</b></div>`).join("") +
+      `<hr><div class="total"><span>${echapper(t("result.total"))}</span><b>${fmtNb(p.total)} ${echapper(t("game.pts"))}</b></div>`;
+  } else pts.classList.add("cache");
+  $("resNature").textContent = "";
+  $("resDef").textContent = t("result.loading");
+  $("resSuivant").textContent = S.mode === "defi" ? t("result.menu") : t("result.next");
+  $("fenResultat").classList.remove("cache");
+  if (gagne) pluieConfettis();
+  DICO.definition(S.lang, S.n, g.mot).then(d => afficherDefinition(d));
+}
+
+// Format des définitions d'origine : segments séparés par « | »
+function afficherDefinition(brut) {
+  const zone = $("resDef");
+  if (!brut) { zone.textContent = t("result.noDef"); return; }
+  const parts = brut.split("|").map(s => s.trim()).filter(s => s && s !== "-" && s !== ".");
+  zone.innerHTML = parts.slice(0, 8).map((p, i) => {
+    const etym = /^\(.*\)$/.test(p);
+    if (i === 0 && etym && p.includes("~")) return "";                  // en-tête technique « ( mot~ genre) »
+    return `<p class="${etym ? "etym" : ""}">${echapper(p.replace(/^-+/, ""))}</p>`;
+  }).join("") || echapper(t("result.noDef"));
+}
+
+$("resSuivant").onclick = () => {
+  $("fenResultat").classList.add("cache");
+  if (!S || S.mode === "defi") { arreterSession(); montrer("ecranAccueil"); return; }
+  nouveauMot();
+};
+$("resPartager").onclick = async () => {
+  const g = G; if (!g) return;
+  const em = { r: "🟥", y: "🟨", x: "⬛" };
+  const lignes = g.lignes.map(l => [...l].map(c => em[c]).join("")).join("\n");
+  const gagne = g.lignes[g.lignes.length - 1] === "r".repeat(S.n);
+  const txt = `${C.NOM_JEU} · ${$("hudMode").textContent} · ${gagne ? g.lignes.length : "X"}/${C.ESSAIS}\n${lignes}`;
+  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(txt); toast(t("result.copied")); } catch (e) { toast(txt.split("\n")[0]); }
+};
+
+// ---------------- Fin de session (Contre la montre / Série) ----------------
+async function finSession(type) {
+  if (!S) return;
+  const st = stats(S.lang, S.n);
+  let record = false;
+  if (type === "chrono") { Sons.jouer("fin"); if (S.trouves > st.chronoMots) { st.chronoMots = S.trouves; record = true; } }
+  if (type === "serie" && S.trouves > st.serieRecord) { st.serieRecord = S.trouves; record = true; }
+  sauverStats();
+  if (G) { G.fini = true; G.verrou = true; } fermerSaisieNative();
+  motsDepuisPub += 2; stock.ecrire("pubCompteur", motsDepuisPub);
+  await Pub.peutEtre(motsDepuisPub - (motsDepuisPub % C.PUB_TOUS_LES_N_MOTS));
+  $("sesTitre").textContent = type === "chrono" ? t("session.chronoEnd") : t("session.streakEnd");
+  $("sesChiffres").innerHTML = [[S.trouves, t("session.words")], [fmtNb(S.points), t("session.score")], [record ? "★" : "–", t("result.record")]]
+    .map(([v, l]) => `<div><b>${echapper(v)}</b><small>${echapper(l)}</small></div>`).join("");
+  $("sesDernier").textContent = S.dernier ? t("session.lastWord", { w: S.dernier }) : "";
+  $("fenSession").classList.remove("cache");
+  if (record) pluieConfettis();
+}
+$("sesRejouer").onclick = () => { const m = S ? S.mode : "classique"; $("fenSession").classList.add("cache"); lancer(m); };
+$("sesMenu").onclick = () => { $("fenSession").classList.add("cache"); arreterSession(); montrer("ecranAccueil"); };
+
+// ---------------- Quitter ----------------
+function confirmer(texte) {
+  return new Promise(ok => {
+    $("confirmTexte").textContent = texte; $("fenConfirm").classList.remove("cache");
+    $("confirmOui").onclick = () => { $("fenConfirm").classList.add("cache"); ok(true); };
+    $("confirmNon").onclick = () => { $("fenConfirm").classList.add("cache"); ok(false); };
+  });
+}
+$("btnQuitter").onclick = async () => {
+  if (G && !G.fini && G.ligne > 0 && !(await confirmer(t("game.quit")))) return;
+  arreterSession(); montrer("ecranAccueil");
+};
+
+// ---------------- Confettis ----------------
+const COULEURS = () => [getComputedStyle(html).getPropertyValue("--rouge"), getComputedStyle(html).getPropertyValue("--jaune"), getComputedStyle(html).getPropertyValue("--accent"), "#ffffff", "#9b7bff"];
+function confettis() {
+  const cols = COULEURS();
+  $("confettis").innerHTML = Array.from({ length: 70 }, () => {
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 240;
+    return `<span style="background:${cols[Math.floor(Math.random() * cols.length)]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 60}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .2}s"></span>`;
+  }).join("");
+  setTimeout(() => $("confettis").innerHTML = "", 1900);
+}
+function pluieConfettis() {
+  const cols = COULEURS();
+  $("confettisRes").innerHTML = Array.from({ length: 40 }, () =>
+    `<span style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};animation-delay:${Math.random() * 1.2}s;animation-duration:${2 + Math.random() * 1.5}s"></span>`).join("");
+}
+
+// =====================================================================
+//  CLAVIERS : dessiné (par langue) ou clavier du téléphone
+// =====================================================================
+function dessinerClavier() {
+  const kb = $("clavier"), natif = P.clavier === "natif";
+  kb.classList.toggle("cache", natif);
+  $("barreNative").classList.toggle("cache", !natif);
+  SAISIE.hidden = !natif;
+  if (natif) return;
+  const rangs = C.CLAVIERS[P.lang] || C.CLAVIERS.en;
+  kb.innerHTML = rangs.map(r => `<div class="rang${[...r].length > 11 ? " serre" : ""}">${[...r].map(k =>
+    k === "↵" ? `<button class="t large accent" data-k="OK">${echapper(t("game.validate"))}</button>` :
+    k === "⌫" ? `<button class="t large" data-k="DEL" aria-label="${echapper(t("game.erase"))}">⌫</button>` :
+    `<button class="t ${(G && G.touches[k]) || ""}" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
+}
+$("clavier").addEventListener("click", e => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  const k = b.dataset.k; k === "OK" ? valider() : k === "DEL" ? effacer() : taper(k);
+});
+// Clavier physique (ordinateur)
+document.addEventListener("keydown", e => {
+  if ($("ecranJeu").classList.contains("cache") || e.target === $("saisieNative") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("fenResultat").classList.contains("cache")) { if (e.key === "Enter") $("resSuivant").click(); return; }
+  if (modaleOuverte()) return;
+  if (e.key === "Enter") { e.preventDefault(); valider(); }
+  else if (e.key === "Backspace") effacer();
+  else if (e.key.length === 1) { const k = normaliser(e.key); if (k) taper(k); }
+});
+
+// Clavier du téléphone : un champ invisible posé sur la grille.
+// On garde deux caractères « témoins » pour détecter la touche Effacer même quand
+// il n'y a rien à effacer (Android n'envoie pas d'événement dans ce cas).
+const SAISIE = $("saisieNative"), TEMOIN = "··";
+function preparerSaisie() { SAISIE.value = TEMOIN; try { SAISIE.setSelectionRange(TEMOIN.length, TEMOIN.length); } catch (e) {} }
+function ouvrirSaisieNative() {
+  SAISIE.hidden = false; preparerSaisie();
+  SAISIE.setAttribute("lang", P.lang); SAISIE.setAttribute("dir", html.dir);
+  try { SAISIE.focus({ preventScroll: true }); } catch (e) {}
+  message(echapper(t("game.tapToType")));
+}
+function fermerSaisieNative() { SAISIE.blur(); }
+SAISIE.addEventListener("input", () => {
+  const v = SAISIE.value;
+  if (v.length < TEMOIN.length) { for (let i = v.length; i < TEMOIN.length; i++) effacer(); }
+  else { for (const ch of normaliser(v.replace(TEMOIN, ""))) taper(ch); }
+  preparerSaisie();
+});
+SAISIE.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); valider(); }
+  else if (e.key === "Backspace" && SAISIE.value === TEMOIN) { e.preventDefault(); effacer(); }
+});
+SAISIE.addEventListener("focus", preparerSaisie);
+$("nativeValider").onclick = () => { valider(); SAISIE.focus({ preventScroll: true }); };
+$("nativeEffacer").onclick = () => { effacer(); SAISIE.focus({ preventScroll: true }); };
+
+// =====================================================================
+//  AJUSTEMENT AUTOMATIQUE DE LA GRILLE (petit / grand téléphone, tablette)
+//  taille d'une case = la plus petite des deux :
+//    (largeur disponible − espaces) ÷ nombre de lettres
+//    (hauteur disponible − espaces) ÷ 6 lignes
+//  puis plancher CASE_MIN et plafond CASE_MAX. Recalculé à chaque changement.
+// =====================================================================
+function ajuster() {
+  const ecran = $("ecranJeu");
+  const vv = window.visualViewport;
+  // iOS : le clavier du téléphone recouvre l'écran sans le redimensionner → on suit la zone visible
+  if (vv && P.clavier === "natif") { ecran.style.height = vv.height + "px"; ecran.style.top = vv.offsetTop + "px"; ecran.style.bottom = "auto"; }
+  else { ecran.style.height = ""; ecran.style.top = ""; ecran.style.bottom = ""; }
+  html.classList.toggle("cote", innerWidth >= 900 && innerWidth > innerHeight * 1.15 && P.clavier !== "natif");
+  if (ecran.classList.contains("cache") || !S) return;
+  const aire = $("aire"), plateau = $("plateau");
+  const n = S.n, lignes = C.ESSAIS + ($("grille").querySelector(".reponse") ? 1 : 0);
+  const autres = $("aire").querySelector(".sous-grille").offsetHeight + ($("barreNative").classList.contains("cache") ? 0 : $("barreNative").offsetHeight + 10) + 10;
+  const cadre = 22 + 2;                                         // marges intérieures du plateau
+  const largeur = aire.clientWidth - cadre;
+  const hauteur = aire.clientHeight - autres - cadre;
+  let gap = 6;
+  let s = Math.floor(Math.min((largeur - (n - 1) * gap) / n, (hauteur - (lignes - 1) * gap) / lignes));
+  if (s < 36) { gap = 4; s = Math.floor(Math.min((largeur - (n - 1) * gap) / n, (hauteur - (lignes - 1) * gap) / lignes)); }
+  s = Math.max(C.CASE_MIN, Math.min(C.CASE_MAX, s));
+  plateau.style.setProperty("--s", s + "px");
+  plateau.style.setProperty("--gap", gap + "px");
+}
+function verifierOrientation() {
+  const o = screen.orientation && screen.orientation.type;
+  const paysage = o ? o.startsWith("landscape") : innerWidth > innerHeight;
+  const petit = Math.min(screen.width, screen.height) < 500 && matchMedia("(pointer:coarse)").matches;
+  $("tourner").classList.toggle("cache", !(paysage && petit));
+}
+let ajusteT;
+const surRedim = () => { cancelAnimationFrame(ajusteT); ajusteT = requestAnimationFrame(() => { ajuster(); verifierOrientation(); }); };
+addEventListener("resize", surRedim);
+addEventListener("orientationchange", () => setTimeout(surRedim, 250));
+if (window.visualViewport) { visualViewport.addEventListener("resize", surRedim); visualViewport.addEventListener("scroll", surRedim); }
+if (window.ResizeObserver) new ResizeObserver(surRedim).observe($("aire"));
+if (document.fonts) document.fonts.ready.then(surRedim);
+
+// =====================================================================
+//  STATISTIQUES
+// =====================================================================
+let statsN = P.n;
+function majStats() {
+  document.querySelectorAll("#statsLongueur button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === statsN));
+  const s = stats(P.lang, statsN);
+  $("statsLangue").textContent = `${I18N.nom(P.lang)} · ${t("game.letters", { n: statsN })}`;
+  $("stJoues").textContent = fmtNb(s.joues);
+  $("stVict").textContent = s.joues ? Math.round(100 * s.gagnes / s.joues) + " %" : "–";
+  $("stSerie").textContent = s.serie; $("stMSerie").textContent = s.mSerie;
+  const mx = Math.max(...s.dist);
+  $("stDist").innerHTML = mx ? s.dist.map((v, i) =>
+    `<div class="barre"><span>${i + 1}</span><div><i class="${v === mx ? "max" : ""}" style="width:${Math.max(8, Math.round(100 * v / mx))}%">${v}</i></div></div>`).join("")
+    : `<p class="vide">${echapper(t("stats.empty"))}</p>`;
+  $("stRecTitre").textContent = t("stats.records", { n: statsN });
+  $("stRecords").innerHTML = [
+    [t("stats.bestScore"), s.mScore ? `${fmtNb(s.mScore)} ${t("game.pts")}` : "–"],
+    [t("stats.bestTime"), s.mTemps ? fmtTemps(s.mTemps) : "–"],
+    [t("stats.avgTime"), s.nTemps ? fmtTemps(Math.round(s.tTemps / s.nTemps)) : "–"],
+    [t("stats.chronoBest"), s.chronoMots ? t("game.words", { n: s.chronoMots }) : "–"],
+    [t("stats.streakBest"), s.serieRecord ? t("game.words", { n: s.serieRecord }) : "–"]
+  ].map(([a, b]) => `<div><span>${echapper(a)}</span><b>${echapper(b)}</b></div>`).join("");
+}
+document.querySelectorAll("#statsLongueur button").forEach(b => b.onclick = () => { statsN = +b.dataset.n; majStats(); });
+$("btnResetStats").onclick = async () => {
+  if (!(await confirmer(t("stats.resetConfirm")))) return;
+  C.LONGUEURS.forEach(n => delete STATS[P.lang + "|" + n]); sauverStats(); majStats();
+};
+
+// =====================================================================
+//  RÉGLAGES
+// =====================================================================
+const APERCUS = {
+  neon:    { fond: "radial-gradient(circle at 50% 0,#1d2f7a,#05070f)", case: "rgba(255,255,255,.12)", bord: "#3ee6ff" },
+  plateau: { fond: "radial-gradient(circle at 50% 0,#1e4fc4,#061440)", case: "#2a62e0", bord: "#3f74ea" },
+  verre:   { fond: "linear-gradient(160deg,#ff8a1f,#e8326a,#5d2b8c)", case: "rgba(255,255,255,.3)", bord: "#ffffff" },
+  tuiles:  { fond: "linear-gradient(180deg,#eef2f8,#dbe2ee)", case: "#ffffff", bord: "#c3cad6" }
+};
+function majReglages() {
+  majPastillesLangue();
+  $("langueActuelle").textContent = I18N.nom(I18N.code);
+  $("themes").innerHTML = C.THEMES.map(th => {
+    const a = APERCUS[th];
+    const mini = [`background:#ff2d4a`, `background:${a.case};border:1px solid ${a.bord}`, `background:#ffd60a;border-radius:50%`, `background:${a.case};border:1px solid ${a.bord}`, `background:#ff2d4a`]
+      .map(s => `<i style="${s}"></i>`).join("");
+    return `<button data-th="${th}" aria-pressed="${th === P.theme}"><span class="apercu" style="background:${a.fond}">${mini}</span>${echapper(t("theme." + th))}</button>`;
+  }).join("");
+  document.querySelectorAll("#choixClavier button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kb === P.clavier));
+  document.querySelectorAll(".bascule").forEach(b => { b.setAttribute("aria-pressed", !!P[b.dataset.opt]); b.setAttribute("aria-label", b.closest(".opt").querySelector("b").textContent); });
+  $("valMusique").textContent = P.musique ? t("settings.track", { n: P.musique }) : t("settings.off");
+  $("version").textContent = `${C.NOM_JEU} · ${t("settings.version", { v: C.VERSION })}`;
+}
+$("themes").addEventListener("click", e => {
+  const b = e.target.closest("[data-th]"); if (!b) return;
+  P.theme = b.dataset.th; sauverP(); appliquerTheme(); Sons.jouer("clic"); majReglages();
+});
+document.querySelectorAll("#choixClavier button").forEach(b => b.onclick = () => {
+  P.clavier = b.dataset.kb; sauverP(); Sons.jouer("clic"); majReglages(); dessinerClavier();
+});
+document.querySelectorAll(".bascule").forEach(b => b.onclick = () => {
+  const o = b.dataset.opt; P[o] = !P[o]; sauverP();
+  if (o === "son") Sons.actif = P.son;
+  if (o === "contraste") appliquerTheme();
+  Sons.jouer("clic"); majReglages();
+});
+$("rowMusique").onclick = () => {
+  P.musique = (P.musique + 1) % (C.MUSIQUES.length + 1); sauverP();
+  Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); majReglages();
+};
+function appliquerTheme() {
+  html.dataset.theme = C.THEMES.includes(P.theme) ? P.theme : "neon";
+  html.classList.toggle("contraste", P.contraste);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = { neon: "#0a0f26", plateau: "#0a2463", verre: "#e8326a", tuiles: "#e4e9f2" }[html.dataset.theme];
+}
+
+// =====================================================================
+//  DÉMARRAGE
+// =====================================================================
+let musiqueLancee = false;
+document.addEventListener("pointerdown", () => {
+  Sons.precharger();
+  if (!musiqueLancee && P.musique) { musiqueLancee = true; Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); }
+}, { once: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden && P.clavier === "natif") fermerSaisieNative(); });
+
+(async () => {
+  appliquerTheme();
+  Sons.actif = P.son;
+  await I18N.utiliser(P.lang || I18N.detecter());
+  P.lang = I18N.code; sauverP();
+  if (!C.LONGUEURS.includes(P.n)) P.n = 6;
+  dessinerClavier();
+  montrer("ecranAccueil");
+  DICO.charger(P.lang, P.n).catch(() => {});
+  Pub.init();
+})();
+}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" data-theme="neon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0a0f26">
+<title>iMotus</title>
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- =========================== ACCUEIL =========================== -->
+<section class="ecran" id="ecranAccueil">
+  <header class="entete">
+    <div class="logo">
+      <div class="logo-grille" aria-hidden="true"><i class="r"></i><i></i><i class="y"></i><i></i><i class="r"></i><i></i><i class="a"></i><i></i><i class="r"></i></div>
+      <h1 id="nomJeu">iMOTUS</h1>
+    </div>
+    <div class="entete-droite">
+      <button class="pastille-langue" id="btnLangueRapide" aria-label="English"></button>
+      <button class="icone-btn" id="btnLangues" aria-label="Language">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <button class="defi" id="carteDefi">
+    <span class="defi-haut"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-t="home.daily"></span> · <span id="defiDate"></span></span>
+    <span class="defi-titre" data-t="home.dailyTitle"></span>
+    <span class="defi-cases" id="defiCases"></span>
+    <span class="defi-bas"><span id="defiSous"></span><span class="defi-jouer" data-t="nav.play"></span></span>
+  </button>
+
+  <p class="etiquette" data-t="home.modes"></p>
+  <div class="modes">
+    <button class="mode" data-mode="classique"><i class="ic rouge"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></i><b data-t="mode.classic"></b><small data-t="mode.classicDesc"></small></button>
+    <button class="mode" data-mode="chrono"><i class="ic jaune"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b data-t="mode.chrono"></b><small data-t="mode.chronoDesc"></small></button>
+    <button class="mode" data-mode="serie"><i class="ic orange"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg></i><b data-t="mode.streak"></b><small data-t="mode.streakDesc"></small></button>
+    <button class="mode" data-mode="entrainement"><i class="ic violet"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg></i><b data-t="mode.practice"></b><small data-t="mode.practiceDesc"></small></button>
+  </div>
+
+  <div class="ligne-lettres">
+    <span class="etiquette" data-t="home.letters"></span>
+    <div class="segment" id="choixLongueur" role="group">
+      <button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button>
+    </div>
+  </div>
+
+  <div class="chiffres">
+    <div><b id="chScore">–</b><small data-t="home.bestScore"></small></div>
+    <div><b id="chTemps">–</b><small data-t="home.bestTime"></small></div>
+    <div><b id="chVict">–</b><small data-t="home.winRate"></small></div>
+  </div>
+
+  <nav class="nav">
+    <button class="actif" data-ecran="ecranAccueil"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span data-t="nav.play"></span></button>
+    <button data-ecran="ecranStats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="nav.stats"></span></button>
+    <button data-ecran="ecranReglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span data-t="nav.settings"></span></button>
+  </nav>
+</section>
+
+<!-- =========================== PARTIE =========================== -->
+<section class="ecran cache" id="ecranJeu">
+  <header class="hud" id="hud">
+    <button class="icone-btn" id="btnQuitter" data-t-aria="common.back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="hud-centre">
+      <small id="hudMode"></small>
+      <b dir="ltr"><span id="hudPoints">0</span> <em data-t="game.pts"></em></b>
+    </div>
+    <div class="hud-serie" id="hudSerie"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg><span id="hudSerieN" dir="ltr">×0</span></div>
+    <div class="anneau" id="anneau">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="anneau-fond"/><circle cx="26" cy="26" r="22" class="anneau-plein" id="anneauPlein"/></svg>
+      <span id="hudTemps" dir="ltr">0:00</span>
+    </div>
+  </header>
+
+  <div class="progression" id="progression"></div>
+
+  <main class="aire" id="aire">
+    <div class="plateau" id="plateau">
+      <div class="grille" id="grille"></div>
+      <div class="confettis" id="confettis"></div>
+      <input id="saisieNative" hidden class="saisie-native" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Saisie">
+    </div>
+    <div class="sous-grille">
+      <p class="message" id="message" aria-live="polite"></p>
+      <button class="btn-indice" id="btnIndice"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M3 7h18v3H3zM12 7v14"/></svg><span data-t="game.hint"></span></button>
+    </div>
+    <div class="barre-native cache" id="barreNative">
+      <button class="t large" id="nativeEffacer" data-t="game.erase"></button>
+      <button class="t large accent" id="nativeValider" data-t="game.validate"></button>
+    </div>
+  </main>
+
+  <div class="clavier" id="clavier"></div>
+</section>
+
+<!-- =========================== STATISTIQUES =========================== -->
+<section class="ecran cache" id="ecranStats">
+  <header class="entete">
+    <h1 class="titre-ecran" data-t="stats.title"></h1>
+    <div class="segment petit" id="statsLongueur" role="group"><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button></div>
+  </header>
+  <p class="sous-titre" id="statsLangue"></p>
+  <div class="tuiles-stats">
+    <div><b id="stJoues">0</b><small data-t="stats.played"></small></div>
+    <div><b id="stVict" class="c-accent">0 %</b><small data-t="stats.wins"></small></div>
+    <div><b id="stSerie" class="c-orange">0</b><small data-t="stats.curStreak"></small></div>
+    <div><b id="stMSerie" class="c-jaune">0</b><small data-t="stats.bestStreak"></small></div>
+  </div>
+  <div class="panneau">
+    <p class="panneau-titre" data-t="stats.dist"></p>
+    <div id="stDist" class="barres"></div>
+  </div>
+  <div class="panneau">
+    <p class="panneau-titre" id="stRecTitre"></p>
+    <div class="lignes" id="stRecords"></div>
+  </div>
+  <button class="lien-danger" id="btnResetStats" data-t="stats.reset"></button>
+  <nav class="nav">
+    <button data-ecran="ecranAccueil"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span data-t="nav.play"></span></button>
+    <button class="actif" data-ecran="ecranStats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="nav.stats"></span></button>
+    <button data-ecran="ecranReglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span data-t="nav.settings"></span></button>
+  </nav>
+</section>
+
+<!-- =========================== RÉGLAGES =========================== -->
+<section class="ecran cache" id="ecranReglages">
+  <header class="entete">
+    <h1 class="titre-ecran" data-t="settings.title"></h1>
+    <button class="pastille-langue" id="btnLangueRapide2"></button>
+  </header>
+
+  <button class="carte-langue" id="rowLangue">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    <span><b><span data-t="settings.language"></span> / Language</b><small data-t="settings.languageSub"></small></span>
+    <em id="langueActuelle"></em>
+  </button>
+
+  <div>
+    <p class="etiquette" data-t="settings.theme"></p>
+    <div class="themes" id="themes"></div>
+  </div>
+
+  <div class="panneau reg">
+    <p class="panneau-titre" data-t="settings.keyboard"></p>
+    <div class="segment large" id="choixClavier" role="group">
+      <button data-kb="dessine" data-t="settings.kbDrawn"></button>
+      <button data-kb="natif" data-t="settings.kbNative"></button>
+    </div>
+    <small class="aide-texte" data-t="settings.kbSub"></small>
+  </div>
+
+  <div class="panneau reg">
+    <p class="panneau-titre" data-t="settings.game"></p>
+    <div class="opt"><span><b data-t="settings.dict"></b><small data-t="settings.dictSub"></small></span><button class="bascule" data-opt="dico"></button></div>
+    <div class="opt"><span><b data-t="settings.timer"></b></span><button class="bascule" data-opt="chronoVisible"></button></div>
+    <div class="opt"><span><b data-t="settings.hints"></b><small data-t="settings.hintsSub"></small></span><button class="bascule" data-opt="indices"></button></div>
+  </div>
+
+  <div class="panneau reg">
+    <p class="panneau-titre" data-t="settings.sound"></p>
+    <div class="opt"><span><b data-t="settings.sfx"></b></span><button class="bascule" data-opt="son"></button></div>
+    <button class="opt opt-btn" id="rowMusique"><span><b data-t="settings.music"></b></span><em id="valMusique"></em></button>
+    <div class="opt"><span><b data-t="settings.vibrate"></b></span><button class="bascule" data-opt="vibrer"></button></div>
+  </div>
+
+  <div class="panneau reg">
+    <p class="panneau-titre" data-t="settings.access"></p>
+    <div class="opt"><span><b data-t="settings.contrast"></b><small data-t="settings.contrastSub"></small></span><button class="bascule" data-opt="contraste"></button></div>
+  </div>
+  <p class="version" id="version"></p>
+
+  <nav class="nav">
+    <button data-ecran="ecranAccueil"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span data-t="nav.play"></span></button>
+    <button data-ecran="ecranStats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="nav.stats"></span></button>
+    <button class="actif" data-ecran="ecranReglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span data-t="nav.settings"></span></button>
+  </nav>
+</section>
+
+<!-- =========================== FENÊTRES =========================== -->
+<div class="voile cache" id="fenResultat">
+  <div class="fenetre resultat">
+    <div class="confettis-fixes" id="confettisRes"></div>
+    <span class="badge-record cache" id="resRecord"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span data-t="result.record"></span></span>
+    <h2 class="res-titre" id="resTitre"></h2>
+    <div class="res-mot" id="resMot"></div>
+    <div class="res-chiffres" id="resChiffres"></div>
+    <div class="panneau res-points" id="resPoints"></div>
+    <div class="panneau res-def"><p class="panneau-titre"><span data-t="result.definition"></span><span id="resNature"></span></p><div id="resDef"></div></div>
+    <div class="res-boutons">
+      <button class="btn secondaire" id="resPartager"><svg viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"/></svg><span data-t="result.share"></span></button>
+      <button class="btn principal" id="resSuivant"></button>
+    </div>
+  </div>
+</div>
+
+<div class="voile cache" id="fenSession">
+  <div class="fenetre session">
+    <h2 class="res-titre" id="sesTitre"></h2>
+    <div class="res-chiffres" id="sesChiffres"></div>
+    <p class="sous-titre" id="sesDernier"></p>
+    <div class="res-boutons">
+      <button class="btn secondaire" id="sesMenu" data-t="result.menu"></button>
+      <button class="btn principal" id="sesRejouer" data-t="session.again"></button>
+    </div>
+  </div>
+</div>
+
+<div class="voile cache" id="fenLangues">
+  <div class="fenetre feuille">
+    <h2 class="titre-ecran" data-t="lang.title"></h2>
+    <p class="etiquette" data-t="lang.quick"></p>
+    <div class="langues-rapides">
+      <button data-lang="en">English</button>
+      <button data-lang="fr">Français</button>
+    </div>
+    <p class="etiquette" data-t="lang.all"></p>
+    <div class="langues" id="listeLangues"></div>
+    <button class="btn secondaire" id="fermerLangues" data-t="common.close"></button>
+  </div>
+</div>
+
+<div class="voile cache" id="fenConfirm">
+  <div class="fenetre petite">
+    <p id="confirmTexte"></p>
+    <div class="res-boutons">
+      <button class="btn secondaire" id="confirmNon" data-t="game.no"></button>
+      <button class="btn principal" id="confirmOui" data-t="game.yes"></button>
+    </div>
+  </div>
+</div>
+
+<div class="voile cache" id="pubDemo">
+  <div class="fenetre petite">
+    <p class="pub-titre" data-t="ad.label"></p>
+    <small data-t="ad.demo"></small>
+    <button class="btn principal" id="pubFermer" data-t="common.close"></button>
+  </div>
+</div>
+
+<div class="tourner cache" id="tourner">
+  <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+  <p data-t="rotate.msg"></p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/dico.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/pub.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>
