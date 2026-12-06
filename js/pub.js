@@ -10,6 +10,9 @@ window.Pub = (() => {
   let prete = false;
 
   async function init() {
+    // Dans l'app : enlever la barre « ^ v ✓ » au-dessus du clavier iPhone (plugin @capacitor/keyboard)
+    const K = cap && cap.Plugins && cap.Plugins.Keyboard;
+    if (K && K.setAccessoryBarVisible) { try { await K.setAccessoryBarVisible({ isVisible: false }); } catch (e) {} }
     if (!CONFIG.PUB_ACTIVE || !AdMob) return;
     try {
       await AdMob.initialize({ initializeForTesting: CONFIG.PUB_TEST });

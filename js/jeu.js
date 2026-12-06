@@ -15,8 +15,10 @@ const stock = {
 };
 const P = Object.assign({
   lang: null, n: 6, theme: "neon", clavier: "dessine", dico: true, chronoVisible: true,
-  indices: true, son: true, musique: 0, vibrer: true, contraste: false
+  indices: true, son: true, musique: 3, vibrer: true, contraste: false, version: 2
 }, stock.lire("prefs", {}));
+// Mise à jour des anciennes préférences : musique piste 3 activée par défaut
+if (!P.version || P.version < 2) { P.musique = 3; P.version = 2; }
 const sauverP = () => stock.ecrire("prefs", P);
 const STATS = stock.lire("stats", {});
 const DEFIS = stock.lire("defis", {});
@@ -222,13 +224,14 @@ function calculPoints(essais, secondes, aide) {
 function majPotentiel() {
   if (!G || G.fini) return;
   const p = calculPoints(G.ligne + 1, G.secondes, G.aide).total;
-  message(`${echapper(t("game.try", { i: G.ligne + 1, t: C.ESSAIS }))} · <b>${echapper(t("game.ifFound", { p: fmtNb(p) }))}</b>`);
+  message(`${echapper(t("game.try", { i: G.ligne + 1, t: C.ESSAIS }))} · <b>+${fmtNb(p)} ${echapper(t("game.pts"))}</b>`);
 }
 function majHud() {
   $("hudPoints").textContent = fmtNb(S.points);
   const serie = S.mode === "classique" ? stats(S.lang, S.n).serie : S.serieSession;
   $("hudSerieN").textContent = S.mode === "chrono" ? `${S.trouves}` : `×${serie}`;
   $("btnIndice").disabled = !G || G.fini || G.aidesRestantes <= 0;
+  $("nbIndices").textContent = !G ? 1 : G.aidesRestantes === Infinity ? "∞" : G.aidesRestantes;
   majChrono();
 }
 function majChrono() {
@@ -514,7 +517,7 @@ function pluieConfettis() {
 function dessinerClavier() {
   const kb = $("clavier"), natif = P.clavier === "natif";
   kb.classList.toggle("cache", natif);
-  $("barreNative").classList.toggle("cache", !natif);
+  html.classList.toggle("natif", natif);
   SAISIE.hidden = !natif;
   if (natif) return;
   const rangs = C.CLAVIERS[P.lang] || C.CLAVIERS.en;
@@ -560,8 +563,6 @@ SAISIE.addEventListener("keydown", e => {
   else if (e.key === "Backspace" && SAISIE.value === TEMOIN) { e.preventDefault(); effacer(); }
 });
 SAISIE.addEventListener("focus", preparerSaisie);
-$("nativeValider").onclick = () => { valider(); SAISIE.focus({ preventScroll: true }); };
-$("nativeEffacer").onclick = () => { effacer(); SAISIE.focus({ preventScroll: true }); };
 
 // =====================================================================
 //  AJUSTEMENT AUTOMATIQUE DE LA GRILLE (petit / grand téléphone, tablette)
@@ -570,17 +571,22 @@ $("nativeEffacer").onclick = () => { effacer(); SAISIE.focus({ preventScroll: tr
 //    (hauteur disponible − espaces) ÷ 6 lignes
 //  puis plancher CASE_MIN et plafond CASE_MAX. Recalculé à chaque changement.
 // =====================================================================
+let hauteurMax = 0;
 function ajuster() {
   const ecran = $("ecranJeu");
   const vv = window.visualViewport;
   // iOS : le clavier du téléphone recouvre l'écran sans le redimensionner → on suit la zone visible
   if (vv && P.clavier === "natif") { ecran.style.height = vv.height + "px"; ecran.style.top = vv.offsetTop + "px"; ecran.style.bottom = "auto"; }
   else { ecran.style.height = ""; ecran.style.top = ""; ecran.style.bottom = ""; }
+  // Clavier du téléphone ouvert ? (la zone visible a nettement rétréci)
+  const hVis = vv ? vv.height : innerHeight;
+  hauteurMax = Math.max(hauteurMax, hVis);
+  html.classList.toggle("clavier-ouvert", P.clavier === "natif" && hVis < hauteurMax * 0.78);
   html.classList.toggle("cote", innerWidth >= 900 && innerWidth > innerHeight * 1.15 && P.clavier !== "natif");
   if (ecran.classList.contains("cache") || !S) return;
   const aire = $("aire"), plateau = $("plateau");
   const n = S.n, lignes = C.ESSAIS + ($("grille").querySelector(".reponse") ? 1 : 0);
-  const autres = $("aire").querySelector(".sous-grille").offsetHeight + ($("barreNative").classList.contains("cache") ? 0 : $("barreNative").offsetHeight + 10) + 10;
+  const autres = $("aire").querySelector(".sous-grille").offsetHeight + 8;
   const cadre = 22 + 2;                                         // marges intérieures du plateau
   const largeur = aire.clientWidth - cadre;
   const hauteur = aire.clientHeight - autres - cadre;
@@ -600,7 +606,7 @@ function verifierOrientation() {
 let ajusteT;
 const surRedim = () => { cancelAnimationFrame(ajusteT); ajusteT = requestAnimationFrame(() => { ajuster(); verifierOrientation(); }); };
 addEventListener("resize", surRedim);
-addEventListener("orientationchange", () => setTimeout(surRedim, 250));
+addEventListener("orientationchange", () => { hauteurMax = 0; setTimeout(surRedim, 250); });
 if (window.visualViewport) { visualViewport.addEventListener("resize", surRedim); visualViewport.addEventListener("scroll", surRedim); }
 if (window.ResizeObserver) new ResizeObserver(surRedim).observe($("aire"));
 if (document.fonts) document.fonts.ready.then(surRedim);

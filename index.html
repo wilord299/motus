@@ -69,6 +69,7 @@
       <b dir="ltr"><span id="hudPoints">0</span> <em data-t="game.pts"></em></b>
     </div>
     <div class="hud-serie" id="hudSerie"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg><span id="hudSerieN" dir="ltr">×0</span></div>
+    <button class="icone-btn btn-indice" id="btnIndice" data-t-aria="game.hint"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M3 7h18v3H3zM12 7v14M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg><span class="pastille-n" id="nbIndices">1</span></button>
     <div class="anneau" id="anneau">
       <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="anneau-fond"/><circle cx="26" cy="26" r="22" class="anneau-plein" id="anneauPlein"/></svg>
       <span id="hudTemps" dir="ltr">0:00</span>
@@ -85,11 +86,6 @@
     </div>
     <div class="sous-grille">
       <p class="message" id="message" aria-live="polite"></p>
-      <button class="btn-indice" id="btnIndice"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M3 7h18v3H3zM12 7v14"/></svg><span data-t="game.hint"></span></button>
-    </div>
-    <div class="barre-native cache" id="barreNative">
-      <button class="t large" id="nativeEffacer" data-t="game.erase"></button>
-      <button class="t large accent" id="nativeValider" data-t="game.validate"></button>
     </div>
   </main>
 

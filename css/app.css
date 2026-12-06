@@ -192,28 +192,25 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ligne.gagne .c{animation:saute .5s calc(var(--k)*70ms) both}
 @keyframes saute{40%{transform:translateY(-10px) scale(1.06)}}
 .ligne.reponse{margin-top:4px}
-.sous-grille{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
-.message{margin:0;font-size:14px;color:var(--doux);min-height:20px}
+.sous-grille{width:100%;max-width:520px;display:flex;align-items:center;justify-content:center;flex:none}
+.message{margin:0;font-size:14px;color:var(--doux);min-height:20px;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .message b{color:var(--encre)}
-.btn-indice{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:12px;flex:none;
-  border:1px solid color-mix(in srgb,var(--jaune) 55%,transparent);background:color-mix(in srgb,var(--jaune) 12%,transparent);color:var(--jaune);font-weight:800;font-size:13px}
+.btn-indice{position:relative;color:var(--jaune);border-color:color-mix(in srgb,var(--jaune) 55%,transparent);background:color-mix(in srgb,var(--jaune) 12%,transparent)}
 [data-theme=tuiles] .btn-indice{color:#8a6700;background:#fff6cc}
 [data-theme=verre] .btn-indice{color:#fff;border-color:#fff8;background:rgba(255,255,255,.18)}
-.btn-indice svg{width:16px;height:16px}
 .btn-indice[disabled]{opacity:.4}
+.pastille-n{position:absolute;top:-5px;inset-inline-end:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--rouge);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
 .confettis{position:absolute;inset:0;pointer-events:none}
 .confettis span{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;animation:eclat 1.5s cubic-bezier(.15,.7,.4,1) forwards}
 @keyframes eclat{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 .saisie-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;background:transparent;color:transparent;caret-color:transparent;z-index:2}
 .saisie-native[hidden]{display:none}
-.barre-native{display:flex;gap:8px;width:100%;max-width:520px}
 
 /* ---------- clavier dessiné ---------- */
 .clavier{display:flex;flex-direction:column;gap:6px;flex:none;width:100%;max-width:560px;align-self:center}
 .rang{display:flex;gap:5px;justify-content:center}
 .t{flex:1;max-width:52px;height:clamp(40px,6.2vh,52px);border-radius:10px;background:var(--touche);color:var(--touche-encre);box-shadow:var(--touche-ombre);font-weight:800;font-size:17px}
 .t.large{max-width:96px;flex:1.6;font-size:13px}
-.barre-native .t{max-width:none;height:46px;font-size:15px}
 .t.accent{background:var(--accent);color:var(--accent-encre)}
 .t.r{background:var(--rouge);color:#fff;box-shadow:none}
 .t.y{background:var(--jaune);color:#05070f;box-shadow:none}
@@ -327,3 +324,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   background:var(--encre);color:var(--accent-encre);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 [data-theme=tuiles] .toast{color:#fff}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Clavier du téléphone : il prend simplement la place du clavier dessiné */
+.natif #ecranJeu{gap:8px;padding-top:calc(var(--haut) + 10px)}
+.natif .progression{display:none}
+.natif .aire{gap:6px}
+.clavier-ouvert .aire{justify-content:flex-start}
+.clavier-ouvert .hud-serie{display:none}
