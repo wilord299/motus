@@ -9,7 +9,7 @@ window.CONFIG = {
 
   // ---- Langues : code interface → dossier du dictionnaire (data/xx) ----
   LANGUES: ["en", "fr", "es", "de", "pt", "it", "ru", "ar"],
-  LANGUE_DEFAUT: "en",            // si la langue du téléphone n'est pas disponible
+  LANGUE_DEFAUT: "fr",            // langue à la première ouverture
   RTL: ["ar"],                    // langues écrites de droite à gauche
 
   // Simplification des lettres (reprise de pData.plist → pAdjust)

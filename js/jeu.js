@@ -15,10 +15,11 @@ const stock = {
 };
 const P = Object.assign({
   lang: null, n: 6, theme: "neon", clavier: "dessine", dico: true, chronoVisible: true,
-  indices: true, son: true, musique: 3, vibrer: true, contraste: false, version: 2
+  indices: true, son: true, musique: 3, vibrer: true, contraste: false, version: 3
 }, stock.lire("prefs", {}));
-// Mise à jour des anciennes préférences : musique piste 3 activée par défaut
-if (!P.version || P.version < 2) { P.musique = 3; P.version = 2; }
+// Mise à jour des anciennes préférences : musique piste 3 et français par défaut
+if (!P.version || P.version < 2) P.musique = 3;
+if (!P.version || P.version < 3) { P.lang = C.LANGUE_DEFAUT; P.version = 3; }
 const sauverP = () => stock.ecrire("prefs", P);
 const STATS = stock.lire("stats", {});
 const DEFIS = stock.lire("defis", {});
@@ -701,7 +702,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && P.c
 (async () => {
   appliquerTheme();
   Sons.actif = P.son;
-  await I18N.utiliser(P.lang || I18N.detecter());
+  await I18N.utiliser(P.lang || C.LANGUE_DEFAUT);   // français à la première ouverture
   P.lang = I18N.code; sauverP();
   if (!C.LONGUEURS.includes(P.n)) P.n = 6;
   dessinerClavier();

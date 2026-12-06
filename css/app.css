@@ -28,7 +28,7 @@
   --case:rgba(255,255,255,.05); --case-bord:rgba(120,170,255,.28); --case-ombre:none; --case-r:10px;
   --absent:rgba(0,0,0,.38); --absent-encre:#5d6a92; --indice:rgba(255,255,255,.28);
   --touche:rgba(255,255,255,.1); --touche-encre:#eef3ff; --touche-ombre:none;
-  --halo:1; --voile:rgba(3,5,14,.78);
+  --halo:1; --voile:rgba(3,5,14,.78); --nav-fond:rgba(13,20,48,.92);
 }
 /* ---------- Plateau télé ---------- */
 [data-theme=plateau]{
@@ -39,7 +39,7 @@
   --case:linear-gradient(180deg,#2a62e0,#1641a8); --case-bord:transparent; --case-ombre:inset 0 -3px 0 #0003,inset 0 2px 0 #ffffff33; --case-r:6px;
   --absent:#0d2770; --absent-encre:#6f8ad6; --indice:rgba(255,255,255,.35);
   --touche:rgba(255,255,255,.16); --touche-encre:#fff; --touche-ombre:inset 0 -3px 0 #0003;
-  --halo:.8; --voile:rgba(4,10,40,.8);
+  --halo:.8; --voile:rgba(4,10,40,.8); --nav-fond:rgba(10,36,99,.94);
   --titre:"Inter",system-ui,sans-serif;
 }
 /* ---------- Verre ---------- */
@@ -51,7 +51,7 @@
   --case:rgba(255,255,255,.2); --case-bord:rgba(255,255,255,.45); --case-ombre:none; --case-r:12px;
   --absent:rgba(40,0,50,.5); --absent-encre:rgba(255,255,255,.5); --indice:rgba(255,255,255,.45);
   --touche:rgba(255,255,255,.22); --touche-encre:#fff; --touche-ombre:none;
-  --halo:1; --voile:rgba(40,8,50,.6);
+  --halo:1; --voile:rgba(40,8,50,.6); --nav-fond:rgba(120,30,90,.72);
   --titre:"Inter",system-ui,sans-serif;
 }
 /* ---------- Tuiles (clair) ---------- */
@@ -63,7 +63,7 @@
   --case:linear-gradient(180deg,#ffffff,#eef1f6); --case-bord:#d5dbe5; --case-ombre:inset 0 -4px 0 #c3cad6; --case-r:10px;
   --absent:#dde2ea; --absent-encre:#8c95a4; --indice:#b7bfcc;
   --touche:#ffffff; --touche-encre:#1f2633; --touche-ombre:inset 0 -3px 0 #c3cad6;
-  --halo:0; --voile:rgba(30,38,51,.45);
+  --halo:0; --voile:rgba(30,38,51,.45); --nav-fond:rgba(255,255,255,.94);
   --titre:"Inter",system-ui,sans-serif;
 }
 .contraste{--rouge:#ff8a00; --jaune:#3d8bff}
@@ -139,7 +139,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .chiffres>div:nth-child(2) b{color:var(--jaune)}
 [data-theme=tuiles] .chiffres>div:nth-child(2) b{color:#b38600}
 .chiffres small{font-size:11px;color:var(--doux)}
-.nav{margin-top:auto;display:flex;padding:8px 6px;border-radius:22px;flex:none}
+.nav{margin-top:auto;display:flex;padding:8px 6px;border-radius:22px;flex:none;
+  position:sticky;bottom:0;z-index:5;background-color:var(--nav-fond);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 -6px 24px rgba(0,0,0,.18)}
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--doux);min-height:44px}
 .nav button.actif{color:var(--accent)}
 [data-theme=verre] .nav button.actif{color:#fff;text-shadow:0 0 8px #fff}
