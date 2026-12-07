@@ -408,3 +408,22 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #rpClavier button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
 #rpClavier svg{width:18px;height:18px}
 [dir=rtl] .piste-fleche svg{transform:scaleX(-1)}
+
+/* ---------- Langue affichée (drapeaux d'origine) ---------- */
+.badge-langue{display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 6px;border-radius:14px;background:var(--panneau);border:1px solid var(--bord);font-weight:800;font-size:14px;color:var(--encre);flex:none}
+.badge-langue img{width:30px;height:30px}
+.btn-rapide{flex:none}
+@media (max-width:430px){.btn-rapide span{display:none}.btn-rapide{width:44px;padding:0;justify-content:center}}
+.choix-langue{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px 0 8px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--bord);font-weight:700;font-size:16px;color:var(--encre);text-align:start}
+[data-theme=tuiles] .choix-langue{background:#fff}
+.choix-langue img{width:32px;height:32px}
+.choix-langue span{flex:1}
+.choix-langue svg{width:18px;height:18px;color:var(--doux)}
+.hud-ligne{display:flex;align-items:center;gap:6px}
+.hud-drapeau{width:18px;height:18px;flex:none}
+.langues button,.langues-rapides button{display:flex;align-items:center;justify-content:center;gap:8px}
+.langues img,.langues-rapides img{width:26px;height:26px}
+.rapide #rpLettres button{min-height:44px;font-size:18px}
+.hud-ligne{white-space:nowrap;overflow:hidden}
+.hud-ligne span{overflow:hidden;text-overflow:ellipsis}
+.hud{gap:8px}

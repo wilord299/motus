@@ -52,6 +52,15 @@ let toastT;
 function toast(msg) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1800); }
 function message(h) { $("message").innerHTML = h; }
 
+const drapeau = code => `img/drapeaux/${code}.png`;
+function majLangueAffichee() {
+  const c = I18N.code, nom = I18N.nom(c);
+  [["badgeDrapeau"], ["heroDrapeau"], ["rpDrapeau"], ["hudDrapeau"]].forEach(([id]) => { const e = $(id); if (e) { e.src = drapeau(c); e.alt = nom; } });
+  $("badgeCode").textContent = c.toUpperCase();
+  $("badgeLangue").setAttribute("aria-label", `${t("settings.language")} · Language : ${nom}`);
+  $("heroLangueNom").textContent = nom; $("rpLangueNom").textContent = nom;
+}
+
 // ---------------- Écrans ----------------
 const ECRANS = ["ecranAccueil", "ecranJeu", "ecranStats", "ecranReglages"];
 function montrer(id) {
@@ -69,6 +78,7 @@ document.querySelectorAll(".nav button").forEach(b => b.onclick = () => { Sons.j
 // =====================================================================
 function majAccueil() {
   $("nomJeu").textContent = C.NOM_JEU;
+  I18N.charger(I18N.code).then(majLangueAffichee);
   document.querySelectorAll("#choixLongueur button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === P.n));
   $("choixLongueur").setAttribute("aria-label", t("home.letters"));
   const s = stats();
@@ -92,6 +102,8 @@ document.querySelectorAll("#choixLongueur button").forEach(b => b.onclick = () =
   P.n = +b.dataset.n; sauverP(); Sons.jouer("clic"); majAccueil(); DICO.charger(P.lang, P.n).catch(() => {});
 });
 $("heroJouer").onclick = () => lancer("classique");
+$("heroLangue").onclick = ouvrirLangues;
+$("badgeLangue").onclick = ouvrirLangues;
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   if (b.dataset.mode === "defi") {
     const etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
@@ -104,6 +116,7 @@ document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
 const NOTE = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 function ouvrirRapide() {
   Sons.precharger();
+  $("rpPartie").classList.toggle("cache", !$("ecranJeu").classList.contains("cache"));   // pas pendant une partie
   $("rpPistes").innerHTML = C.MUSIQUES.map((_, i) => `<button data-p="${i + 1}" aria-label="${echapper(t("settings.track", { n: i + 1 }))}">${NOTE}${i + 1}</button>`).join("");
   majRapide();
   $("fenRapide").classList.remove("cache");
@@ -126,7 +139,13 @@ function majRapide() {
     $(id + "Val").textContent = v + " %"; e.closest(".jauge").classList.toggle("eteint", off);
   });
   document.querySelectorAll("#rpClavier button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kb === P.clavier));
+  document.querySelectorAll("#rpLettres button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === P.n));
+  majLangueAffichee();
 }
+document.querySelectorAll("#rpLettres button").forEach(b => b.onclick = () => {
+  P.n = +b.dataset.n; sauverP(); Sons.jouer("clic"); majRapide(); majAccueil(); DICO.charger(P.lang, P.n).catch(() => {});
+});
+$("rpLangue").onclick = () => { $("fenRapide").classList.add("cache"); ouvrirLangues(); };
 function appliquerMusique() {
   P.musique = musiqueActive(); sauverP();
   Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique);
@@ -160,7 +179,7 @@ document.querySelectorAll("#rpClavier button").forEach(b => b.onclick = () => {
 $("rowLangue").onclick = ouvrirLangues;
 async function ouvrirLangues() {
   await Promise.all(C.LANGUES.map(l => I18N.charger(l)));
-  $("listeLangues").innerHTML = C.LANGUES.map(l => `<button data-lang="${l}" aria-pressed="${l === I18N.code}" lang="${l}">${echapper(I18N.nom(l))}</button>`).join("");
+  $("listeLangues").innerHTML = C.LANGUES.map(l => `<button data-lang="${l}" aria-pressed="${l === I18N.code}" lang="${l}"><img src="${drapeau(l)}" alt="">${echapper(I18N.nom(l))}</button>`).join("");
   $("fenLangues").classList.remove("cache");
 }
 $("fenLangues").addEventListener("click", e => {
@@ -189,7 +208,8 @@ async function lancer(mode) {
   Sons.precharger(); Sons.jouer("clic");
   S = { mode, lang: P.lang, n: P.n, points: 0, serieSession: 0, trouves: 0, restant: C.CHRONO_SECONDES, dernier: "" };
   montrer("ecranJeu");
-  $("hudMode").textContent = `${t({ classique: "mode.classic", chrono: "mode.chrono", serie: "mode.streak", entrainement: "mode.practice", defi: "mode.daily" }[mode])} · ${t("game.letters", { n: S.n })}`;
+  $("hudDrapeau").src = drapeau(S.lang); $("hudDrapeau").alt = I18N.nom(S.lang);
+  $("hudMode").textContent = `${S.lang.toUpperCase()} · ${t({ classique: "mode.classic", chrono: "mode.chrono", serie: "mode.streak", entrainement: "mode.practice", defi: "mode.daily" }[mode])} · ${t("game.letters", { n: S.n })}`;
   $("hudSerie").classList.toggle("cache", mode === "entrainement" || mode === "defi");
   $("anneau").classList.toggle("cache", mode === "entrainement" || (!P.chronoVisible && mode !== "chrono"));
   clearInterval(tic); tic = setInterval(battement, 1000);
@@ -526,7 +546,8 @@ function confirmer(texte) {
   });
 }
 $("btnQuitter").onclick = async () => {
-  if (G && !G.fini && G.ligne > 0 && !(await confirmer(t("game.quit")))) return;
+  const enCours = S && ((G && !G.fini) || (S.mode === "chrono" && !S.termine) || (S.mode === "serie" && S.trouves > 0));
+  if (enCours) { fermerSaisieNative(); if (!(await confirmer(t("game.quit")))) { if (P.clavier === "natif" && G && !G.fini) ouvrirSaisieNative(); return; } }
   arreterSession(); montrer("ecranAccueil");
 };
 
