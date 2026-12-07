@@ -486,19 +486,40 @@ function afficherResultat(gagne, p, record, g) {
   $("resSuivant").textContent = S.mode === "defi" ? t("result.menu") : t("result.next");
   $("fenResultat").classList.remove("cache");
   if (gagne) pluieConfettis();
-  DICO.definition(S.lang, S.n, g.mot).then(d => afficherDefinition(d));
+  DICO.definition(S.lang, S.n, g.mot).then(d => afficherDefinition(d, g.mot));
 }
 
 // Format des définitions d'origine : segments séparés par « | »
-function afficherDefinition(brut) {
-  const zone = $("resDef");
+//   « mot : » | nature (nom masculin…) | (étymologie) | sens 1 | sens 2 …
+// Affichage clair : nature en étiquette, sens numérotés en gros, étymologie en petit à la fin.
+function afficherDefinition(brut, mot = "") {
+  const zone = $("resDef"), nat = $("resNature");
+  nat.textContent = "";
   if (!brut) { zone.textContent = t("result.noDef"); return; }
-  const parts = brut.split("|").map(s => s.trim()).filter(s => s && s !== "-" && s !== ".");
-  zone.innerHTML = parts.slice(0, 8).map((p, i) => {
-    const etym = /^\(.*\)$/.test(p);
-    if (i === 0 && etym && p.includes("~")) return "";                  // en-tête technique « ( mot~ genre) »
-    return `<p class="${etym ? "etym" : ""}">${echapper(p.replace(/^-+/, ""))}</p>`;
-  }).join("") || echapper(t("result.noDef"));
+  let parts = brut.split("|").map(p => p.trim().replace(/^-+\s*/, "")).filter(p => p && p !== "." && p !== "-");
+  if (parts.length && /^\(.*~.*\)$/.test(parts[0])) parts.shift();                 // en-tête technique « ( mot~ genre) »
+  if (parts.length && /:$/.test(parts[0]) && parts[0].length < 40) parts.shift();   // « sucer : » (le mot est déjà affiché)
+  // le mot lui-même répété en tête (« cereal », « (comida) », « frisio, sia. ») : déjà affiché
+  if (parts.length && normaliser(parts[0].split(/[,(]/).join(" ").split(" ").filter(Boolean)[0] || "") === normaliser(mot)) parts.shift();
+  const CODES = { n: "noun", v: "verb", adj: "adjective", "a.": "adjective", adv: "adverb", "adv.": "adverb" };
+  parts = parts.map(p => {
+    p = p.replace(/^\d+\s*[-.)]?\s*\.?\s*/, "");                           // « 1- . », « 2 - », « 1. »
+    const m = p.match(/^[(\[]([a-z.]{1,8})[)\]]\s*-?\s*/i);                  // « (n) - », « [adv.] - »
+    if (m) { if (!nat.textContent && I18N.code === "en" && CODES[m[1].toLowerCase()]) nat.textContent = CODES[m[1].toLowerCase()]; p = p.slice(m[0].length); }
+    return p.replace(/^-\s*/, "").trim();
+  }).filter(p => p && p !== ".");
+  const etym = [], sens = [];
+  parts.forEach((p, i) => {
+    if (/^\(.*\)$/.test(p)) etym.push(p);
+    else if (!nat.textContent && i < 2 && p.length < 45 && !/[.!?]$/.test(p))
+      nat.textContent = p.replace(/\s*Conjugaison\s*$/i, "").replace(/^[^:]*:\s*/, "").replace(/^\((.*)\)$/, "$1");   // « train : (nom masculin) » → « nom masculin »
+    else if (!/\s/.test(p) && normaliser(p).length >= 3 && normaliser(mot).startsWith(normaliser(p))) return;           // « train » pour TRAINS : forme de base répétée
+    else sens.push(p);
+  });
+  zone.innerHTML = (sens.length
+      ? `<ol class="sens">${sens.slice(0, 6).map(p => `<li>${echapper(p)}</li>`).join("")}</ol>`
+      : `<p>${echapper(t("result.noDef"))}</p>`)
+    + etym.slice(0, 1).map(e => `<p class="etym">${echapper(e)}</p>`).join("");
 }
 
 $("resSuivant").onclick = () => {
