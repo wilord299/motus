@@ -117,5 +117,16 @@
  "common.close": "Schließen",
  "common.back": "Zurück",
  "common.loading": "Wird geladen…",
+ "home.newGame": "Neues Spiel",
+ "home.newGameSub": "Klassisch · 6 Versuche · Buchstabenzahl wählen",
+ "home.dailyNew": "Neues Wort in {t}",
+ "short.music": "Musik",
+ "short.sound": "Ton",
+ "short.letters": "Buchst.",
+ "short.keyboard": "Tastatur",
+ "short.language": "Sprache",
+ "splash.tap": "Zum Starten tippen",
+ "splash.sub": "Das Spiel ums versteckte Wort · Rot = richtig, Gelb = falsche Stelle",
+ "common.on": "An",
  "common.menu": "Menü"
 }

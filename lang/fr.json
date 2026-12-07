@@ -117,5 +117,16 @@
  "common.close": "Fermer",
  "common.back": "Retour",
  "common.loading": "Chargement…",
+ "home.newGame": "Nouvelle partie",
+ "home.newGameSub": "Classique · 6 essais · choisissez le nombre de lettres",
+ "home.dailyNew": "Nouveau mot dans {t}",
+ "short.music": "Musique",
+ "short.sound": "Son",
+ "short.letters": "Lettres",
+ "short.keyboard": "Clavier",
+ "short.language": "Langue",
+ "splash.tap": "Touchez pour commencer",
+ "splash.sub": "Le jeu du mot caché · rouge = bien placé, jaune = mal placé",
+ "common.on": "Oui",
  "common.menu": "Menu"
 }

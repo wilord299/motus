@@ -66,63 +66,75 @@ document.querySelectorAll(".nav button").forEach(b => b.onclick = () => { Sons.j
 // =====================================================================
 function majAccueil() {
   $("nomJeu").textContent = C.NOM_JEU;
-  majPastillesLangue();
   document.querySelectorAll("#choixLongueur button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === P.n));
   $("choixLongueur").setAttribute("aria-label", t("home.letters"));
   const s = stats();
   $("chScore").textContent = s.mScore ? fmtNb(s.mScore) : "–";
   $("chTemps").textContent = s.mTemps ? fmtTemps(s.mTemps) : "–";
   $("chVict").textContent = s.joues ? Math.round(100 * s.gagnes / s.joues) + " %" : "–";
+  majRaccourcis();
   majDefi();
 }
 function majDefi() {
-  const d = new Date(), cle = `${aujourdhui()}|${P.lang}|${P.n}`, etat = DEFIS[cle];
-  $("defiDate").textContent = new Intl.DateTimeFormat(I18N.code, { weekday: "long", day: "numeric", month: "long" }).format(d);
+  const d = new Date(), etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
   const minuit = new Date(d); minuit.setHours(24, 0, 0, 0);
   const reste = Math.max(0, Math.floor((minuit - d) / 60000));
   const rTxt = `${String(Math.floor(reste / 60)).padStart(2, "0")}:${String(reste % 60).padStart(2, "0")}`;
-  let cases = "";
-  if (etat && etat.fini) {
-    const der = etat.lignes[etat.lignes.length - 1] || "";
-    cases = [...der].map(r => `<i class="${r === "r" ? "r" : ""}"></i>`).join("");
-    $("defiSous").textContent = etat.gagne ? t("home.dailyDone", { n: etat.lignes.length }) : t("home.dailyFailed");
-  } else {
-    cases = Array.from({ length: P.n }, (_, i) => `<i class="${i === 0 ? "r" : ""}">${i === 0 && etat && etat.premiere ? echapper(etat.premiere) : ""}</i>`).join("");
-    $("defiSous").textContent = t("home.dailySub", { t: rTxt });
-  }
-  $("defiCases").innerHTML = cases;
-  // Première lettre du défi (sans révéler le mot)
-  if (!etat) DICO.duJour(P.lang, P.n, aujourdhui()).then(m => {
-    const i = $("defiCases").querySelector("i"); if (i && !(DEFIS[cle] && DEFIS[cle].fini)) i.textContent = m[0];
-  }).catch(() => {});
+  $("defiSous").textContent = etat && etat.fini
+    ? (etat.gagne ? t("home.dailyDone", { n: etat.lignes.length }) : t("home.dailyFailed"))
+    : t("home.dailyNew", { t: rTxt });
 }
 setInterval(() => { if (!$("ecranAccueil").classList.contains("cache")) majDefi(); }, 30000);
 
 document.querySelectorAll("#choixLongueur button").forEach(b => b.onclick = () => {
   P.n = +b.dataset.n; sauverP(); Sons.jouer("clic"); majAccueil(); DICO.charger(P.lang, P.n).catch(() => {});
 });
-document.querySelectorAll(".mode").forEach(b => b.onclick = () => lancer(b.dataset.mode));
-$("carteDefi").onclick = () => {
-  const etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
-  if (etat && etat.fini) { toast(t("result.tomorrow")); return; }
-  lancer("defi");
-};
+$("heroJouer").onclick = () => lancer("classique");
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+  if (b.dataset.mode === "defi") {
+    const etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
+    if (etat && etat.fini) { toast(t("result.tomorrow")); return; }
+  }
+  lancer(b.dataset.mode);
+});
 
-// ---------------- Langue : bouton rapide EN ↔ FR + liste complète ----------------
-function majPastillesLangue() {
-  const versEn = I18N.code !== "en";
-  ["btnLangueRapide", "btnLangueRapide2"].forEach(id => {
-    const b = $(id);
-    b.textContent = versEn ? "EN" : "FR";
-    b.setAttribute("aria-label", versEn ? "English" : "Français");
-    b.title = versEn ? "English" : "Français";
-  });
-  $("btnLangues").setAttribute("aria-label", t("lang.title") + " · Language");
+// ---------------- Raccourcis : musique, son, lettres, clavier, langue ----------------
+const ICONES = {
+  sonOn: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  sonOff: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+  clavier: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h0M10 10h0M14 10h0M18 10h0M7 14h10"/>',
+  tel: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'
+};
+function majRaccourcis() {
+  $("rcMusique").classList.toggle("eteint", !P.musique);
+  $("rcMusiqueVal").textContent = P.musique || "✕";
+  $("rcMusique").setAttribute("aria-label", `${t("settings.music")} : ${P.musique ? t("settings.track", { n: P.musique }) : t("settings.off")}`);
+  $("rcSonIcone").innerHTML = P.son ? ICONES.sonOn : ICONES.sonOff;
+  $("rcSon").classList.toggle("eteint", !P.son);
+  $("rcSon").setAttribute("aria-label", `${t("settings.sfx")} : ${P.son ? t("common.on") : t("settings.off")}`);
+  $("rcLettresVal").textContent = P.n;
+  $("rcLettres").setAttribute("aria-label", t("game.letters", { n: P.n }));
+  $("rcClavierIcone").innerHTML = P.clavier === "natif" ? ICONES.tel : ICONES.clavier;
+  $("rcClavier").setAttribute("aria-label", P.clavier === "natif" ? t("settings.kbNative") : t("settings.kbDrawn"));
+  $("rcLangueVal").textContent = I18N.code.toUpperCase();
+  $("rcLangue").setAttribute("aria-label", t("settings.language") + " · Language");
 }
-const basculeRapide = () => changerLangue(I18N.code !== "en" ? "en" : "fr");
-$("btnLangueRapide").onclick = basculeRapide;
-$("btnLangueRapide2").onclick = basculeRapide;
-$("btnLangues").onclick = ouvrirLangues;
+$("rcMusique").onclick = () => {
+  P.musique = (P.musique + 1) % (C.MUSIQUES.length + 1); sauverP();
+  Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); majRaccourcis();
+};
+$("rcSon").onclick = () => { P.son = !P.son; Sons.actif = P.son; sauverP(); Sons.jouer("clic"); majRaccourcis(); };
+$("rcLettres").onclick = () => {
+  const L = C.LONGUEURS; P.n = L[(L.indexOf(P.n) + 1) % L.length]; sauverP(); Sons.jouer("clic"); majAccueil();
+  DICO.charger(P.lang, P.n).catch(() => {});
+};
+$("rcClavier").onclick = () => {
+  P.clavier = P.clavier === "natif" ? "dessine" : "natif"; sauverP(); Sons.jouer("clic"); majRaccourcis(); dessinerClavier();
+  toast(P.clavier === "natif" ? t("settings.kbNative") : t("settings.kbDrawn"));
+};
+$("rcLangue").onclick = ouvrirLangues;
+
+// ---------------- Langue : liste complète (English et Français en raccourci en haut) ----------------
 $("rowLangue").onclick = ouvrirLangues;
 async function ouvrirLangues() {
   await Promise.all(C.LANGUES.map(l => I18N.charger(l)));
@@ -400,7 +412,7 @@ async function finMot(gagne) {
 
   await pause(gagne ? 2300 : 1000);
   if (g !== G) return;
-  if (S.mode !== "entrainement") { motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub); await Pub.peutEtre(motsDepuisPub); }
+  motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub); await Pub.peutEtre(motsDepuisPub);   // pub entre chaque partie
   afficherResultat(gagne, p, record, g);
 }
 
@@ -652,7 +664,6 @@ const APERCUS = {
   tuiles:  { fond: "linear-gradient(180deg,#eef2f8,#dbe2ee)", case: "#ffffff", bord: "#c3cad6" }
 };
 function majReglages() {
-  majPastillesLangue();
   $("langueActuelle").textContent = I18N.nom(I18N.code);
   $("themes").innerHTML = C.THEMES.map(th => {
     const a = APERCUS[th];
@@ -693,14 +704,30 @@ function appliquerTheme() {
 //  DÉMARRAGE
 // =====================================================================
 let musiqueLancee = false;
-document.addEventListener("pointerdown", () => {
+function lancerMusique() {
   Sons.precharger();
   if (!musiqueLancee && P.musique) { musiqueLancee = true; Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); }
-}, { once: true });
+}
+document.addEventListener("pointerdown", lancerMusique, { once: true });
+
+// Écran d'accueil rapide : les lettres du nom apparaissent, un toucher entre dans le jeu
+function preparerAccueilRapide() {
+  const nom = [...C.NOM_JEU];
+  $("arTuiles").innerHTML = nom.map((l, k) => {
+    const cls = k === nom.length - 2 ? "y" : k % 2 === 0 || k === nom.length - 1 ? "r" : "";
+    return `<i class="${cls}" style="--k:${k}"><span>${echapper(l)}</span></i>`;
+  }).join("");
+}
+$("accueilRapide").onclick = () => {
+  lancerMusique(); Sons.jouer("rouge");
+  $("accueilRapide").classList.add("parti");
+  setTimeout(() => $("accueilRapide").classList.add("cache"), 400);
+};
 document.addEventListener("visibilitychange", () => { if (document.hidden && P.clavier === "natif") fermerSaisieNative(); });
 
 (async () => {
   appliquerTheme();
+  preparerAccueilRapide();
   Sons.actif = P.son;
   await I18N.utiliser(P.lang || C.LANGUE_DEFAUT);   // français à la première ouverture
   P.lang = I18N.code; sauverP();

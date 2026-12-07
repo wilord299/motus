@@ -117,5 +117,16 @@
  "common.close": "Close",
  "common.back": "Back",
  "common.loading": "Loading…",
+ "home.newGame": "New game",
+ "home.newGameSub": "Classic · 6 tries · pick the number of letters",
+ "home.dailyNew": "New word in {t}",
+ "short.music": "Music",
+ "short.sound": "Sound",
+ "short.letters": "Letters",
+ "short.keyboard": "Keyboard",
+ "short.language": "Language",
+ "splash.tap": "Tap to start",
+ "splash.sub": "The hidden-word game · red = right spot, yellow = wrong spot",
+ "common.on": "On",
  "common.menu": "Menu"
 }

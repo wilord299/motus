@@ -2,7 +2,7 @@
 //  iMotus v2 — configuration générale
 // =====================================================================
 window.CONFIG = {
-  VERSION: "2.0.0",
+  VERSION: "2.1.0",
   NOM_JEU: "iMOTUS",              // ⚠️ choisis ton propre nom avant publication (« Motus » est une marque)
   LONGUEURS: [5, 6, 7],
   ESSAIS: 6,
@@ -73,7 +73,7 @@ window.CONFIG = {
 
   // ---- Publicité AdMob ----
   PUB_ACTIVE: true,
-  PUB_TOUS_LES_N_MOTS: 3,
+  PUB_TOUS_LES_N_MOTS: 1,         // une pub entre chaque partie
   PUB_TEST: true,                 // ⚠️ false seulement avec tes vrais identifiants
   ADMOB_ID_ANDROID: "ca-app-pub-3940256099942544/1033173712",   // identifiant de TEST Google
   ADMOB_ID_IOS:     "ca-app-pub-3940256099942544/4411468910"    // identifiant de TEST Google

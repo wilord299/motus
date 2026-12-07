@@ -117,5 +117,16 @@
  "common.close": "Fechar",
  "common.back": "Voltar",
  "common.loading": "A carregar…",
+ "home.newGame": "Novo jogo",
+ "home.newGameSub": "Clássico · 6 tentativas · escolha o número de letras",
+ "home.dailyNew": "Nova palavra em {t}",
+ "short.music": "Música",
+ "short.sound": "Som",
+ "short.letters": "Letras",
+ "short.keyboard": "Teclado",
+ "short.language": "Idioma",
+ "splash.tap": "Toque para começar",
+ "splash.sub": "O jogo da palavra escondida · vermelho = certo, amarelo = lugar errado",
+ "common.on": "Sim",
  "common.menu": "Menu"
 }

@@ -117,5 +117,16 @@
  "common.close": "Закрыть",
  "common.back": "Назад",
  "common.loading": "Загрузка…",
+ "home.newGame": "Новая игра",
+ "home.newGameSub": "Классика · 6 попыток · выберите число букв",
+ "home.dailyNew": "Новое слово через {t}",
+ "short.music": "Музыка",
+ "short.sound": "Звук",
+ "short.letters": "Буквы",
+ "short.keyboard": "Клавиат.",
+ "short.language": "Язык",
+ "splash.tap": "Нажмите, чтобы начать",
+ "splash.sub": "Игра в загаданное слово · красный — на месте, жёлтый — не на месте",
+ "common.on": "Вкл.",
  "common.menu": "Меню"
 }

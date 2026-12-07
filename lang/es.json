@@ -117,5 +117,16 @@
  "common.close": "Cerrar",
  "common.back": "Atrás",
  "common.loading": "Cargando…",
+ "home.newGame": "Nueva partida",
+ "home.newGameSub": "Clásico · 6 intentos · elige el número de letras",
+ "home.dailyNew": "Nueva palabra en {t}",
+ "short.music": "Música",
+ "short.sound": "Sonido",
+ "short.letters": "Letras",
+ "short.keyboard": "Teclado",
+ "short.language": "Idioma",
+ "splash.tap": "Toca para empezar",
+ "splash.sub": "El juego de la palabra oculta · rojo = bien, amarillo = mal colocada",
+ "common.on": "Sí",
  "common.menu": "Menú"
 }

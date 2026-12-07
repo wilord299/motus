@@ -332,3 +332,48 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .natif .aire{gap:6px}
 .clavier-ouvert .aire{justify-content:flex-start}
 .clavier-ouvert .hud-serie{display:none}
+
+/* ---------- Raccourcis de l'accueil ---------- */
+.raccourcis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.raccourcis button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:8px 2px;
+  border-radius:16px;background:var(--panneau);border:1px solid var(--bord)}
+[data-theme=tuiles] .raccourcis button{box-shadow:0 4px 14px #33415514}
+.raccourcis svg{width:22px;height:22px;color:var(--accent)}
+[data-theme=verre] .raccourcis svg{color:#fff}
+.raccourcis b{font:800 22px/22px Inter,system-ui,sans-serif;color:var(--accent);height:22px}
+[data-theme=verre] .raccourcis b{color:#fff}
+.raccourcis small{font-size:11px;font-weight:700;color:var(--doux);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.raccourcis em{position:absolute;top:6px;inset-inline-end:8px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--accent-encre);font:800 10px/18px Inter,sans-serif;font-style:normal}
+.raccourcis .eteint svg{color:var(--doux);opacity:.7}
+.raccourcis .eteint em{background:var(--bord);color:var(--doux)}
+
+/* ---------- Carte « Nouvelle partie » ---------- */
+.hero{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:24px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--violet) 22%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:0 0 calc(30px*var(--halo)) color-mix(in srgb,var(--accent) 18%,transparent)}
+[data-theme=tuiles] .hero{background:linear-gradient(135deg,#dbe7ff,#efe7ff)}
+.hero-titre{font:800 24px/1.1 var(--titre)}
+.hero-sous{font-size:13px;color:var(--doux)}
+.hero-seg{background:rgba(0,0,0,.18)}
+[data-theme=tuiles] .hero-seg{background:#fff}
+.hero-seg button{min-height:46px;font-size:20px}
+.hero-jouer{min-height:54px;font-size:18px}
+.hero-jouer svg{width:20px;height:20px}
+
+/* ---------- Écran d'accueil rapide ---------- */
+.accueil-rapide{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  padding:calc(var(--haut) + 20px) 24px calc(var(--bas) + 30px);background:var(--fond);text-align:center;transition:opacity .35s,visibility .35s}
+.accueil-rapide.parti{opacity:0;visibility:hidden}
+.ar-tuiles{display:flex;gap:8px;direction:ltr}
+.ar-tuiles i{width:clamp(40px,13vw,58px);height:clamp(40px,13vw,58px);border-radius:12px;display:grid;place-items:center;position:relative;
+  font:900 clamp(22px,7vw,32px)/1 Inter,system-ui,sans-serif;font-style:normal;color:#fff;background:var(--case);border:1px solid var(--case-bord);
+  animation:arTuile .35s cubic-bezier(.3,1.6,.6,1) both;animation-delay:calc(var(--k)*180ms + 200ms)}
+.ar-tuiles i.r{background:linear-gradient(180deg,color-mix(in srgb,var(--rouge) 80%,#fff),var(--rouge));border-color:transparent;box-shadow:0 0 calc(16px*var(--halo)) var(--rouge)}
+.ar-tuiles i.y::before{content:"";position:absolute;inset:10%;border-radius:50%;background:var(--jaune);box-shadow:0 0 calc(14px*var(--halo)) var(--jaune)}
+.ar-tuiles i.y span{position:relative;color:#05070f}
+[data-theme=tuiles] .ar-tuiles i:not(.r):not(.y){color:var(--encre)}
+@keyframes arTuile{from{transform:scale(0) rotate(-12deg);opacity:0}}
+.ar-sous{max-width:300px;font-size:15px;color:var(--doux);animation:apparait .6s 1.3s both}
+.ar-tap{margin-top:14px;padding:14px 26px;border-radius:16px;background:var(--accent);color:var(--accent-encre);font-weight:800;font-size:17px;
+  animation:apparait .6s 1.5s both,pulseTap 1.6s 2.1s ease-in-out infinite}
+@keyframes pulseTap{50%{transform:scale(1.05)}}

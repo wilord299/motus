@@ -117,5 +117,16 @@
  "common.close": "إغلاق",
  "common.back": "رجوع",
  "common.loading": "جارٍ التحميل…",
+ "home.newGame": "لعبة جديدة",
+ "home.newGameSub": "كلاسيكي · 6 محاولات · اختر عدد الحروف",
+ "home.dailyNew": "كلمة جديدة بعد {t}",
+ "short.music": "الموسيقى",
+ "short.sound": "الصوت",
+ "short.letters": "حروف",
+ "short.keyboard": "لوحة",
+ "short.language": "اللغة",
+ "splash.tap": "المس للبدء",
+ "splash.sub": "لعبة الكلمة المخفية · الأحمر = في مكانه، الأصفر = في غير مكانه",
+ "common.on": "تشغيل",
  "common.menu": "القائمة"
 }

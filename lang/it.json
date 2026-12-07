@@ -117,5 +117,16 @@
  "common.close": "Chiudi",
  "common.back": "Indietro",
  "common.loading": "Caricamento…",
+ "home.newGame": "Nuova partita",
+ "home.newGameSub": "Classica · 6 tentativi · scegli il numero di lettere",
+ "home.dailyNew": "Nuova parola tra {t}",
+ "short.music": "Musica",
+ "short.sound": "Audio",
+ "short.letters": "Lettere",
+ "short.keyboard": "Tastiera",
+ "short.language": "Lingua",
+ "splash.tap": "Tocca per iniziare",
+ "splash.sub": "Il gioco della parola nascosta · rosso = giusto, giallo = posto sbagliato",
+ "common.on": "Sì",
  "common.menu": "Menu"
 }
