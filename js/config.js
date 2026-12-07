@@ -2,7 +2,7 @@
 //  iMotus v2 — configuration générale
 // =====================================================================
 window.CONFIG = {
-  VERSION: "2.3.0",
+  VERSION: "2.3.1",
   NOM_JEU: "iMOTUS",              // ⚠️ choisis ton propre nom avant publication (« Motus » est une marque)
   LONGUEURS: [5, 6, 7],
   ESSAIS: 6,
@@ -27,16 +27,19 @@ window.CONFIG = {
     ar: "ءؤئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي"
   },
   // Claviers dessinés (↵ = Valider, ⌫ = Effacer)
+  // Disposition calquée sur le clavier du téléphone : ⌫ au bout de la 3e rangée,
+  // Valider (comme la touche « retour ») seul en bas à droite.
   CLAVIERS: {
-    fr: ["AZERTYUIOP", "QSDFGHJKLM", "↵WXCVBN⌫"],
-    en: ["QWERTYUIOP", "ASDFGHJKL", "↵ZXCVBNM⌫"],
-    es: ["QWERTYUIOP", "ASDFGHJKL", "↵ZXCVBNM⌫"],
-    pt: ["QWERTYUIOP", "ASDFGHJKL", "↵ZXCVBNM⌫"],
-    it: ["QWERTYUIOP", "ASDFGHJKL", "↵ZXCVBNM⌫"],
-    de: ["QWERTZUIOP", "ASDFGHJKL", "↵YXCVBNM⌫"],
-    ru: ["ЙЦУКЕНГШЩЗХЪ", "ФЫВАПРОЛДЖЭ", "↵ЯЧСМИТЬБЮ⌫"],
-    ar: ["ضصثقفغعهخحج", "شسيبلاتنمكط", "ئءؤرىةوزظدذ", "↵⌫"]
+    fr: ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN⌫", "↵"],
+    en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫", "↵"],
+    es: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫", "↵"],
+    pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫", "↵"],
+    it: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫", "↵"],
+    de: ["QWERTZUIOP", "ASDFGHJKL", "YXCVBNM⌫", "↵"],
+    ru: ["ЙЦУКЕНГШЩЗХЪ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ⌫", "↵"],
+    ar: ["ضصثقفغعهخحج", "شسيبلاتنمكط", "ئءؤرىةوزظدذ⌫", "↵"]
   },
+
 
   // ---- Règles de jeu ----
   CHRONO_SECONDES: 180,           // mode Contre la montre

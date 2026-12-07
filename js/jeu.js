@@ -577,10 +577,17 @@ function dessinerClavier() {
   SAISIE.hidden = !natif;
   if (natif) return;
   const rangs = C.CLAVIERS[P.lang] || C.CLAVIERS.en;
-  kb.innerHTML = rangs.map(r => `<div class="rang${[...r].length > 11 ? " serre" : ""}">${[...r].map(k =>
-    k === "↵" ? `<button class="t large accent" data-k="OK">${echapper(t("game.validate"))}</button>` :
+  const touche = k =>
     k === "⌫" ? `<button class="t large" data-k="DEL" aria-label="${echapper(t("game.erase"))}">⌫</button>` :
-    `<button class="t ${(G && G.touches[k]) || ""}" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
+    `<button class="t ${(G && G.touches[k]) || ""}" data-k="${k}">${k}</button>`;
+  kb.innerHTML = rangs.map(r => {
+    const ks = [...r];
+    if (r === "↵")                                     // rangée du bas : Valider à droite, comme « retour »
+      return `<div class="rang bas"><span class="espace"></span><button class="t valider accent" data-k="OK">${echapper(t("game.validate"))}</button></div>`;
+    const lettres = ks.filter(k => k !== "⌫").length;
+    const cale = ks.includes("⌫") ? `<span class="t large cale" aria-hidden="true"></span>` : "";   // place de la touche Maj.
+    return `<div class="rang${lettres > 11 ? " serre" : ""}">${cale}${ks.map(touche).join("")}</div>`;
+  }).join("");
 }
 $("clavier").addEventListener("click", e => {
   const b = e.target.closest("[data-k]"); if (!b) return;

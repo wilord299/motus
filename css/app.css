@@ -427,3 +427,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .hud-ligne{white-space:nowrap;overflow:hidden}
 .hud-ligne span{overflow:hidden;text-overflow:ellipsis}
 .hud{gap:8px}
+/* Clavier dessiné calqué sur celui du téléphone */
+.t.cale{visibility:hidden}
+.rang.bas{justify-content:flex-end}
+.rang.bas .espace{flex:1}
+.t.valider{flex:0 0 auto;max-width:none;width:min(42%,190px);font-size:15px}
