@@ -1,55 +1,80 @@
 // =====================================================================
 //  Sons (équivalent de AudioController.swift + AudioControllerBG.swift)
 //  1) essaie de charger le fichier MP3 indiqué dans CONFIG.SONS
-//  2) sinon, joue un son de remplacement synthétisé (libre de droits)
+//  2) sinon, joue un son de remplacement synthétisé
+//
+//  iPhone : la musique de fond et les effets passent par le MÊME moteur audio
+//  (Web Audio). Sinon iOS met les effets en pause (« interrupted ») dès que la
+//  musique démarre, et les sons des lettres disparaissent.
 // =====================================================================
 window.Sons = (() => {
-  let ctx = null, actif = true, buffers = {}, charge = false;
-  const musique = new Audio(); musique.loop = true; musique.volume = 0.35;
+  let ctx = null, actif = true, buffers = {}, charge = false, sortieEffets = null, sourceMusique = null;
+  const musique = new Audio(); musique.loop = true; musique.preload = "auto";
+  const VOLUME_MUSIQUE = 0.35;
+  musique.volume = VOLUME_MUSIQUE;
+
+  // iOS 16.4+ : sons joués même avec l'interrupteur « silencieux » et mélangés avec la musique
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 
   function contexte() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (ctx.state === "suspended") ctx.resume();
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+      sortieEffets = ctx.createGain(); sortieEffets.gain.value = 1; sortieEffets.connect(ctx.destination);
+      ctx.onstatechange = () => { if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {}); };
+    }
+    // « suspended » (pas encore touché) ou « interrupted » (iOS, après la musique, un appel, etc.)
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     return ctx;
   }
 
-  // Précharge les fichiers (appelé au premier toucher, exigence iOS)
+  // La musique est branchée dans le même moteur que les effets
+  function brancherMusique() {
+    const c = contexte(); if (!c || sourceMusique) return;
+    try {
+      sourceMusique = c.createMediaElementSource(musique);
+      const g = c.createGain(); g.gain.value = VOLUME_MUSIQUE;
+      sourceMusique.connect(g).connect(c.destination);
+      musique.volume = 1;                 // le volume est géré par le moteur
+    } catch (e) { sourceMusique = null; }
+  }
+
+  // Précharge les fichiers (au premier toucher, exigence iOS)
   async function precharger() {
-    if (charge) return; charge = true;
-    const c = contexte(); if (!c) return;
+    const c = contexte(); if (!c || charge) return; charge = true;
     await Promise.all(Object.entries(CONFIG.SONS).map(async ([nom, url]) => {
       try {
         const r = await fetch(url); if (!r.ok) return;
-        buffers[nom] = await c.decodeAudioData(await r.arrayBuffer());
-      } catch (e) { /* fichier absent : on utilisera le son synthétisé */ }
+        const data = await r.arrayBuffer();
+        buffers[nom] = await new Promise((ok, ko) => c.decodeAudioData(data, ok, ko));   // forme compatible anciens iOS
+      } catch (e) { /* fichier absent : son synthétisé */ }
     }));
   }
 
   function jouerBuffer(nom) {
     const c = contexte(); if (!c || !buffers[nom]) return false;
-    const s = c.createBufferSource(); s.buffer = buffers[nom]; s.connect(c.destination); s.start();
+    const s = c.createBufferSource(); s.buffer = buffers[nom]; s.connect(sortieEffets); s.start();
     return true;
   }
 
-  // ---------- sons synthétisés de remplacement ----------
+  // ---------- sons synthétisés de secours ----------
   function ton(f, t0, d, type = "square", vol = .12) {
     const c = contexte(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01);
     g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05);
+    o.connect(g).connect(sortieEffets); o.start(t); o.stop(t + d + .05);
   }
   function applaudir() {
     const c = contexte(); if (!c) return;
-    const len = c.sampleRate * .05, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    const len = Math.floor(c.sampleRate * .05), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     for (let i = 0; i < 110; i++) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = buf; f.type = "bandpass"; f.frequency.value = 800 + Math.random() * 2000; f.Q.value = 1.1;
       const dt = .4 + Math.random() * 2.8 * Math.pow(Math.random(), .6);
       g.gain.value = Math.max(.03, .28 * (1 - dt / 3.6));
-      s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + dt);
+      s.connect(f).connect(g).connect(sortieEffets); s.start(c.currentTime + dt);
     }
   }
   const synth = {
@@ -67,19 +92,24 @@ window.Sons = (() => {
 
   function jouer(nom) {
     if (!actif) return;
-    contexte();
+    if (!contexte()) return;
     if (!jouerBuffer(nom) && synth[nom]) synth[nom]();
   }
 
   function setMusique(i) {
     musique.pause();
     if (!i) return;
+    brancherMusique();
     musique.src = "sons/fond/" + CONFIG.MUSIQUES[i - 1];
     musique.play().catch(() => {});
   }
 
+  // Chaque toucher relance le moteur s'il a été mis en pause par iOS
+  document.addEventListener("pointerdown", () => { if (ctx) contexte(); }, true);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) musique.pause(); else if (musique.src && Sons.musiqueChoisie && musique.src) musique.play().catch(() => {});
+    if (document.hidden) { musique.pause(); return; }
+    if (ctx) contexte();
+    if (musique.src && Sons.musiqueChoisie) musique.play().catch(() => {});
   });
 
   return {
