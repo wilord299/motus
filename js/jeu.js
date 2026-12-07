@@ -210,7 +210,7 @@ async function lancer(mode) {
   montrer("ecranJeu");
   $("hudDrapeau").src = drapeau(S.lang); $("hudDrapeau").alt = I18N.nom(S.lang);
   $("hudMode").textContent = `${S.lang.toUpperCase()} · ${t({ classique: "mode.classic", chrono: "mode.chrono", serie: "mode.streak", entrainement: "mode.practice", defi: "mode.daily" }[mode])} · ${t("game.letters", { n: S.n })}`;
-  $("hudSerie").classList.toggle("cache", mode === "entrainement" || mode === "defi");
+  $("hudSerie").classList.add("cache");   // la série s'affiche dans les résultats
   $("anneau").classList.toggle("cache", mode === "entrainement" || (!P.chronoVisible && mode !== "chrono"));
   clearInterval(tic); tic = setInterval(battement, 1000);
   await nouveauMot();
@@ -509,8 +509,12 @@ function afficherDefinition(brut, mot = "") {
     return p.replace(/^-\s*/, "").trim();
   }).filter(p => p && p !== ".");
   const etym = [], sens = [];
+  // forme du mot répétée (« animal,aux », « cuire ») dans les premiers segments : déjà affichée
+  const base = x => normaliser((x.split(/[,(:]/)[0] || "").trim());
+  parts = parts.filter((p, i) => !(i < 3 && p.length < 30 && !/[.(]/.test(p) && base(p).length >= 3 && normaliser(mot).startsWith(base(p).slice(0, Math.max(3, base(p).length - 2)))));
   parts.forEach((p, i) => {
-    if (/^\(.*\)$/.test(p)) etym.push(p);
+    if (/^\(.*\)$/.test(p) && !nat.textContent && i < 2 && p.length < 32) nat.textContent = p.slice(1, -1).trim();   // « (nom masculin) »
+    else if (/^\(.*\)$/.test(p)) etym.push(p);
     else if (!nat.textContent && i < 2 && p.length < 45 && !/[.!?]$/.test(p))
       nat.textContent = p.replace(/\s*Conjugaison\s*$/i, "").replace(/^[^:]*:\s*/, "").replace(/^\((.*)\)$/, "$1");   // « train : (nom masculin) » → « nom masculin »
     else if (!/\s/.test(p) && normaliser(p).length >= 3 && normaliser(mot).startsWith(normaliser(p))) return;           // « train » pour TRAINS : forme de base répétée
@@ -527,15 +531,7 @@ $("resSuivant").onclick = () => {
   if (!S || S.mode === "defi") { arreterSession(); montrer("ecranAccueil"); return; }
   nouveauMot();
 };
-$("resPartager").onclick = async () => {
-  const g = G; if (!g) return;
-  const em = { r: "🟥", y: "🟨", x: "⬛" };
-  const lignes = g.lignes.map(l => [...l].map(c => em[c]).join("")).join("\n");
-  const gagne = g.lignes[g.lignes.length - 1] === "r".repeat(S.n);
-  const txt = `${C.NOM_JEU} · ${$("hudMode").textContent} · ${gagne ? g.lignes.length : "X"}/${C.ESSAIS}\n${lignes}`;
-  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(txt); toast(t("result.copied")); } catch (e) { toast(txt.split("\n")[0]); }
-};
+$("resMenu").onclick = () => { $("fenResultat").classList.add("cache"); arreterSession(); montrer("ecranAccueil"); };
 
 // ---------------- Fin de session (Contre la montre / Série) ----------------
 async function finSession(type) {

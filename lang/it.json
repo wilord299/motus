@@ -131,5 +131,7 @@
  "quick.title": "Impostazioni rapide",
  "quick.volume": "Volume",
  "quick.track": "Scegli la musica",
+ "game.hintShort": "+1 lettera",
+ "game.hintLong": "Aiuto: svela una lettera",
  "common.menu": "Menu"
 }

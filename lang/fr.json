@@ -131,5 +131,7 @@
  "quick.title": "Réglages rapides",
  "quick.volume": "Volume",
  "quick.track": "Choix de la musique",
+ "game.hintShort": "+1 lettre",
+ "game.hintLong": "Indice : révéler une lettre",
  "common.menu": "Menu"
 }

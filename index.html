@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0a0f26">
 <title>iMotus</title>
-<link rel="icon" href="img/icon-192.png?v=2.3.2">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2.3.2">
-<link rel="manifest" href="manifest.webmanifest?v=2.3.2">
+<link rel="icon" href="img/icon-192.png?v=2.4.0">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2.4.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.4.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="iMotus">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/app.css?v=2.3.2">
+<link rel="stylesheet" href="css/app.css?v=2.4.0">
 </head>
 <body>
 
@@ -43,10 +43,10 @@
 
   <p class="etiquette" data-t="home.modes"></p>
   <div class="modes">
-    <button class="mode" data-mode="chrono"><i class="ic jaune"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b data-t="mode.chrono"></b><small data-t="mode.chronoDesc"></small></button>
-    <button class="mode" data-mode="serie"><i class="ic orange"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg></i><b data-t="mode.streak"></b><small data-t="mode.streakDesc"></small></button>
-    <button class="mode" data-mode="entrainement"><i class="ic violet"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg></i><b data-t="mode.practice"></b><small data-t="mode.practiceDesc"></small></button>
-    <button class="mode" data-mode="defi" id="carteDefi"><i class="ic rouge"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><b data-t="home.daily"></b><small id="defiSous"></small></button>
+    <button class="mode" data-mode="chrono"><i class="ic2 ic2-chrono"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="14" fill="#fff"/><rect x="20" y="6" width="8" height="5" rx="2" fill="#fff"/><path d="M24 11v3" stroke="#fff" stroke-width="3"/><path d="M35 14l3-3" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M26 17l-6 11h5l-2 9 7-12h-5l2-8z" fill="#f59e0b"/></svg></i><b data-t="mode.chrono"></b><small data-t="mode.chronoDesc"></small></button>
+    <button class="mode" data-mode="serie"><i class="ic2 ic2-serie"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44c8 0 13-5.5 13-13 0-9-8-12-8-22-5 3-7 8-7 13-2-2-3-4-3-7-4 4-8 9-8 16 0 7.5 5 13 13 13z" fill="#fff"/><path d="M24 44c4 0 7-3 7-7 0-5-4-6-4-11-3 2-4 5-4 8-1-1-2-2-2-4-2 2-4 4-4 7 0 4 3 7 7 7z" fill="#ff6a3d"/><text x="24" y="41" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="Inter,sans-serif">x5</text></svg></i><b data-t="mode.streak"></b><small data-t="mode.streakDesc"></small></button>
+    <button class="mode" data-mode="entrainement"><i class="ic2 ic2-entrainement"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="22" cy="26" r="15" fill="#fff"/><circle cx="22" cy="26" r="10" fill="#8b5cf6"/><circle cx="22" cy="26" r="5" fill="#fff"/><path d="M22 26L38 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M34 8h6v6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></i><b data-t="mode.practice"></b><small data-t="mode.practiceDesc"></small></button>
+    <button class="mode" data-mode="defi" id="carteDefi"><i class="ic2 ic2-defi"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="11" width="32" height="30" rx="5" fill="#fff"/><rect x="8" y="11" width="32" height="9" rx="4" fill="#ffd1dc"/><path d="M16 7v8M32 7v8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M24 23l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="#ff2d4a"/></svg></i><b data-t="home.daily"></b><small id="defiSous"></small></button>
   </div>
 
   <div class="chiffres">
@@ -71,8 +71,8 @@
       <small class="hud-ligne"><img class="hud-drapeau" id="hudDrapeau" src="img/drapeaux/fr.png" alt=""><span id="hudMode"></span></small>
       <b dir="ltr"><span id="hudPoints">0</span> <em data-t="game.pts"></em></b>
     </div>
-    <div class="hud-serie" id="hudSerie"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg><span id="hudSerieN" dir="ltr">×0</span></div>
-    <button class="icone-btn btn-indice" id="btnIndice" data-t-aria="game.hint"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M3 7h18v3H3zM12 7v14M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg><span class="pastille-n" id="nbIndices">1</span></button>
+    <div class="hud-serie cache" id="hudSerie"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 8-1-1-2-2-2-4-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg><span id="hudSerieN" dir="ltr">×0</span></div>
+    <button class="btn-indice" id="btnIndice" data-t-aria="game.hintLong"><span class="indice-tuile"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><span class="indice-txt" data-t="game.hintShort"></span><span class="pastille-n" id="nbIndices">1</span></button>
     <div class="anneau" id="anneau">
       <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="anneau-fond"/><circle cx="26" cy="26" r="22" class="anneau-plein" id="anneauPlein"/></svg>
       <span id="hudTemps" dir="ltr">0:00</span>
@@ -186,7 +186,7 @@
     <div class="res-mot" id="resMot"></div>
     <div class="panneau res-def"><p class="panneau-titre"><span data-t="result.definition"></span><span id="resNature"></span></p><div id="resDef"></div></div>
     <div class="res-boutons">
-      <button class="btn secondaire" id="resPartager"><svg viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"/></svg><span data-t="result.share"></span></button>
+      <button class="btn secondaire" id="resMenu"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="result.menu"></span></button>
       <button class="btn principal" id="resSuivant"></button>
     </div>
     <div class="res-chiffres" id="resChiffres"></div>
@@ -292,11 +292,11 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/config.js?v=2.3.2"></script>
-<script src="js/i18n.js?v=2.3.2"></script>
-<script src="js/dico.js?v=2.3.2"></script>
-<script src="js/sons.js?v=2.3.2"></script>
-<script src="js/pub.js?v=2.3.2"></script>
-<script src="js/jeu.js?v=2.3.2"></script>
+<script src="js/config.js?v=2.4.0"></script>
+<script src="js/i18n.js?v=2.4.0"></script>
+<script src="js/dico.js?v=2.4.0"></script>
+<script src="js/sons.js?v=2.4.0"></script>
+<script src="js/pub.js?v=2.4.0"></script>
+<script src="js/jeu.js?v=2.4.0"></script>
 </body>
 </html>
