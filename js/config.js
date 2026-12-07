@@ -2,7 +2,7 @@
 //  iMotus v2 — configuration générale
 // =====================================================================
 window.CONFIG = {
-  VERSION: "2.4.0",
+  VERSION: "2.4.1",
   NOM_JEU: "iMOTUS",              // ⚠️ choisis ton propre nom avant publication (« Motus » est une marque)
   LONGUEURS: [5, 6, 7],
   ESSAIS: 6,
