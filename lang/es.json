@@ -128,5 +128,8 @@
  "splash.tap": "Toca para empezar",
  "splash.sub": "El juego de la palabra oculta · rojo = bien, amarillo = mal colocada",
  "common.on": "Sí",
+ "quick.title": "Ajustes rápidos",
+ "quick.volume": "Volumen",
+ "quick.track": "Elige la música",
  "common.menu": "Menú"
 }

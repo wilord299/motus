@@ -8,10 +8,10 @@
 //  musique démarre, et les sons des lettres disparaissent.
 // =====================================================================
 window.Sons = (() => {
-  let ctx = null, actif = true, buffers = {}, charge = false, sortieEffets = null, sourceMusique = null;
+  let ctx = null, actif = true, buffers = {}, charge = false, sortieEffets = null, sourceMusique = null, gainMusique = null;
   const musique = new Audio(); musique.loop = true; musique.preload = "auto";
-  const VOLUME_MUSIQUE = 0.35;
-  musique.volume = VOLUME_MUSIQUE;
+  let volMusique = 0.35, volEffets = 1, pisteActuelle = 0;
+  musique.volume = volMusique;
 
   // iOS 16.4+ : sons joués même avec l'interrupteur « silencieux » et mélangés avec la musique
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
@@ -19,7 +19,7 @@ window.Sons = (() => {
   function contexte() {
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-      sortieEffets = ctx.createGain(); sortieEffets.gain.value = 1; sortieEffets.connect(ctx.destination);
+      sortieEffets = ctx.createGain(); sortieEffets.gain.value = volEffets; sortieEffets.connect(ctx.destination);
       ctx.onstatechange = () => { if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {}); };
     }
     // « suspended » (pas encore touché) ou « interrupted » (iOS, après la musique, un appel, etc.)
@@ -32,8 +32,8 @@ window.Sons = (() => {
     const c = contexte(); if (!c || sourceMusique) return;
     try {
       sourceMusique = c.createMediaElementSource(musique);
-      const g = c.createGain(); g.gain.value = VOLUME_MUSIQUE;
-      sourceMusique.connect(g).connect(c.destination);
+      gainMusique = c.createGain(); gainMusique.gain.value = volMusique;
+      sourceMusique.connect(gainMusique).connect(c.destination);
       musique.volume = 1;                 // le volume est géré par le moteur
     } catch (e) { sourceMusique = null; }
   }
@@ -97,12 +97,17 @@ window.Sons = (() => {
   }
 
   function setMusique(i) {
-    musique.pause();
-    if (!i) return;
+    if (!i) { musique.pause(); pisteActuelle = 0; return; }
     brancherMusique();
-    musique.src = "sons/fond/" + CONFIG.MUSIQUES[i - 1];
+    if (i !== pisteActuelle || !musique.src) { musique.src = "sons/fond/" + CONFIG.MUSIQUES[i - 1]; pisteActuelle = i; }
     musique.play().catch(() => {});
   }
+  // Volumes de 0 à 1 (jauges des réglages rapides)
+  function setVolumeMusique(v) {
+    volMusique = v;
+    if (gainMusique) gainMusique.gain.value = v; else musique.volume = v;
+  }
+  function setVolumeEffets(v) { volEffets = v; if (sortieEffets) sortieEffets.gain.value = v; }
 
   // Chaque toucher relance le moteur s'il a été mis en pause par iOS
   document.addEventListener("pointerdown", () => { if (ctx) contexte(); }, true);
@@ -113,7 +118,7 @@ window.Sons = (() => {
   });
 
   return {
-    precharger, jouer, setMusique, musiqueChoisie: 0,
+    precharger, jouer, setMusique, setVolumeMusique, setVolumeEffets, musiqueChoisie: 0,
     set actif(v) { actif = v; }, get actif() { return actif; }
   };
 })();

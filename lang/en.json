@@ -128,5 +128,8 @@
  "splash.tap": "Tap to start",
  "splash.sub": "The hidden-word game · red = right spot, yellow = wrong spot",
  "common.on": "On",
+ "quick.title": "Quick settings",
+ "quick.volume": "Volume",
+ "quick.track": "Choose the music",
  "common.menu": "Menu"
 }

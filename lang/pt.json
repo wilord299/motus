@@ -128,5 +128,8 @@
  "splash.tap": "Toque para começar",
  "splash.sub": "O jogo da palavra escondida · vermelho = certo, amarelo = lugar errado",
  "common.on": "Sim",
+ "quick.title": "Definições rápidas",
+ "quick.volume": "Volume",
+ "quick.track": "Escolher a música",
  "common.menu": "Menu"
 }

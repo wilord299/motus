@@ -128,5 +128,8 @@
  "splash.tap": "Touchez pour commencer",
  "splash.sub": "Le jeu du mot caché · rouge = bien placé, jaune = mal placé",
  "common.on": "Oui",
+ "quick.title": "Réglages rapides",
+ "quick.volume": "Volume",
+ "quick.track": "Choix de la musique",
  "common.menu": "Menu"
 }

@@ -15,11 +15,14 @@ const stock = {
 };
 const P = Object.assign({
   lang: null, n: 6, theme: "neon", clavier: "dessine", dico: true, chronoVisible: true,
-  indices: true, son: true, musique: 3, vibrer: true, contraste: false, version: 3
+  indices: true, son: true, musique: 3, vibrer: true, contraste: false, version: 4,
+  musiqueOn: true, piste: 3, volMusique: 35, volEffets: 100
 }, stock.lire("prefs", {}));
 // Mise à jour des anciennes préférences : musique piste 3 et français par défaut
 if (!P.version || P.version < 2) P.musique = 3;
-if (!P.version || P.version < 3) { P.lang = C.LANGUE_DEFAUT; P.version = 3; }
+if (!P.version || P.version < 3) P.lang = C.LANGUE_DEFAUT;
+if (!P.version || P.version < 4) { P.musiqueOn = P.musique > 0; P.piste = P.musique || 3; P.version = 4; }
+const musiqueActive = () => (P.musiqueOn ? P.piste : 0);
 const sauverP = () => stock.ecrire("prefs", P);
 const STATS = stock.lire("stats", {});
 const DEFIS = stock.lire("defis", {});
@@ -72,7 +75,6 @@ function majAccueil() {
   $("chScore").textContent = s.mScore ? fmtNb(s.mScore) : "–";
   $("chTemps").textContent = s.mTemps ? fmtTemps(s.mTemps) : "–";
   $("chVict").textContent = s.joues ? Math.round(100 * s.gagnes / s.joues) + " %" : "–";
-  majRaccourcis();
   majDefi();
 }
 function majDefi() {
@@ -98,41 +100,61 @@ document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   lancer(b.dataset.mode);
 });
 
-// ---------------- Raccourcis : musique, son, lettres, clavier, langue ----------------
-const ICONES = {
-  sonOn: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
-  sonOff: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
-  clavier: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h0M10 10h0M14 10h0M18 10h0M7 14h10"/>',
-  tel: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'
-};
-function majRaccourcis() {
-  $("rcMusique").classList.toggle("eteint", !P.musique);
-  $("rcMusiqueVal").textContent = P.musique || "✕";
-  $("rcMusique").setAttribute("aria-label", `${t("settings.music")} : ${P.musique ? t("settings.track", { n: P.musique }) : t("settings.off")}`);
-  $("rcSonIcone").innerHTML = P.son ? ICONES.sonOn : ICONES.sonOff;
-  $("rcSon").classList.toggle("eteint", !P.son);
-  $("rcSon").setAttribute("aria-label", `${t("settings.sfx")} : ${P.son ? t("common.on") : t("settings.off")}`);
-  $("rcLettresVal").textContent = P.n;
-  $("rcLettres").setAttribute("aria-label", t("game.letters", { n: P.n }));
-  $("rcClavierIcone").innerHTML = P.clavier === "natif" ? ICONES.tel : ICONES.clavier;
-  $("rcClavier").setAttribute("aria-label", P.clavier === "natif" ? t("settings.kbNative") : t("settings.kbDrawn"));
-  $("rcLangueVal").textContent = I18N.code.toUpperCase();
-  $("rcLangue").setAttribute("aria-label", t("settings.language") + " · Language");
+// ---------------- Réglages rapides : musique, effets sonores, clavier ----------------
+const NOTE = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+function ouvrirRapide() {
+  Sons.precharger();
+  $("rpPistes").innerHTML = C.MUSIQUES.map((_, i) => `<button data-p="${i + 1}" aria-label="${echapper(t("settings.track", { n: i + 1 }))}">${NOTE}${i + 1}</button>`).join("");
+  majRapide();
+  $("fenRapide").classList.remove("cache");
+  const sel = $("rpPistes").querySelector('[aria-pressed="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
 }
-$("rcMusique").onclick = () => {
-  P.musique = (P.musique + 1) % (C.MUSIQUES.length + 1); sauverP();
-  Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); majRaccourcis();
+function fermerRapide() {
+  $("fenRapide").classList.add("cache");
+  if (!$("ecranJeu").classList.contains("cache") && P.clavier === "natif" && G && !G.fini) ouvrirSaisieNative();
+}
+function majRapide() {
+  $("rpMusiqueOn").setAttribute("aria-pressed", P.musiqueOn);
+  $("rpMusiqueOn").setAttribute("aria-label", t("settings.music"));
+  $("rpPistes").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", P.musiqueOn && +b.dataset.p === P.piste));
+  document.querySelector(".pistes-zone").classList.toggle("eteint", !P.musiqueOn);
+  $("rpSonOn").setAttribute("aria-pressed", P.son);
+  $("rpSonOn").setAttribute("aria-label", t("settings.sfx"));
+  [["rpVolMusique", P.volMusique, !P.musiqueOn], ["rpVolEffets", P.volEffets, !P.son]].forEach(([id, v, off]) => {
+    const e = $(id); e.value = v; e.style.setProperty("--p", v + "%"); e.setAttribute("aria-label", t("quick.volume"));
+    $(id + "Val").textContent = v + " %"; e.closest(".jauge").classList.toggle("eteint", off);
+  });
+  document.querySelectorAll("#rpClavier button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kb === P.clavier));
+}
+function appliquerMusique() {
+  P.musique = musiqueActive(); sauverP();
+  Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique);
+}
+$("btnRapide").onclick = ouvrirRapide;
+$("btnRapideJeu").onclick = () => { fermerSaisieNative(); ouvrirRapide(); };
+$("rpFermer").onclick = fermerRapide;
+$("fenRapide").addEventListener("click", e => { if (e.target.id === "fenRapide") fermerRapide(); });
+$("rpMusiqueOn").onclick = () => { P.musiqueOn = !P.musiqueOn; appliquerMusique(); majRapide(); };
+$("rpPistes").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  P.piste = +b.dataset.p; P.musiqueOn = true; appliquerMusique(); majRapide();
+  b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+});
+const changerPiste = d => {
+  P.piste = ((P.piste - 1 + d + C.MUSIQUES.length) % C.MUSIQUES.length) + 1; P.musiqueOn = true; appliquerMusique(); majRapide();
+  const sel = $("rpPistes").querySelector('[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
 };
-$("rcSon").onclick = () => { P.son = !P.son; Sons.actif = P.son; sauverP(); Sons.jouer("clic"); majRaccourcis(); };
-$("rcLettres").onclick = () => {
-  const L = C.LONGUEURS; P.n = L[(L.indexOf(P.n) + 1) % L.length]; sauverP(); Sons.jouer("clic"); majAccueil();
-  DICO.charger(P.lang, P.n).catch(() => {});
-};
-$("rcClavier").onclick = () => {
-  P.clavier = P.clavier === "natif" ? "dessine" : "natif"; sauverP(); Sons.jouer("clic"); majRaccourcis(); dessinerClavier();
-  toast(P.clavier === "natif" ? t("settings.kbNative") : t("settings.kbDrawn"));
-};
-$("rcLangue").onclick = ouvrirLangues;
+$("rpPrec").onclick = () => changerPiste(-1);
+$("rpSuiv").onclick = () => changerPiste(1);
+$("rpVolMusique").oninput = e => { P.volMusique = +e.target.value; Sons.setVolumeMusique(P.volMusique / 100); sauverP(); majRapide(); };
+$("rpVolEffets").oninput = e => { P.volEffets = +e.target.value; Sons.setVolumeEffets(P.volEffets / 100); sauverP(); majRapide(); };
+$("rpVolEffets").onchange = () => Sons.jouer("rouge");
+$("rpSonOn").onclick = () => { P.son = !P.son; Sons.actif = P.son; sauverP(); Sons.jouer("clic"); majRapide(); };
+document.querySelectorAll("#rpClavier button").forEach(b => b.onclick = () => {
+  if (P.clavier === b.dataset.kb) return;
+  P.clavier = b.dataset.kb; sauverP(); Sons.jouer("clic"); majRapide(); dessinerClavier(); ajuster();
+});
 
 // ---------------- Langue : liste complète (English et Français en raccourci en haut) ----------------
 $("rowLangue").onclick = ouvrirLangues;
@@ -672,8 +694,8 @@ function majReglages() {
     return `<button data-th="${th}" aria-pressed="${th === P.theme}"><span class="apercu" style="background:${a.fond}">${mini}</span>${echapper(t("theme." + th))}</button>`;
   }).join("");
   document.querySelectorAll("#choixClavier button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kb === P.clavier));
-  document.querySelectorAll(".bascule").forEach(b => { b.setAttribute("aria-pressed", !!P[b.dataset.opt]); b.setAttribute("aria-label", b.closest(".opt").querySelector("b").textContent); });
-  $("valMusique").textContent = P.musique ? t("settings.track", { n: P.musique }) : t("settings.off");
+  document.querySelectorAll(".bascule[data-opt]").forEach(b => { b.setAttribute("aria-pressed", !!P[b.dataset.opt]); b.setAttribute("aria-label", b.closest(".opt").querySelector("b").textContent); });
+  $("valMusique").textContent = P.musiqueOn ? t("settings.track", { n: P.piste }) : t("settings.off");
   $("version").textContent = `${C.NOM_JEU} · ${t("settings.version", { v: C.VERSION })}`;
 }
 $("themes").addEventListener("click", e => {
@@ -683,16 +705,14 @@ $("themes").addEventListener("click", e => {
 document.querySelectorAll("#choixClavier button").forEach(b => b.onclick = () => {
   P.clavier = b.dataset.kb; sauverP(); Sons.jouer("clic"); majReglages(); dessinerClavier();
 });
-document.querySelectorAll(".bascule").forEach(b => b.onclick = () => {
+document.querySelectorAll(".bascule[data-opt]").forEach(b => b.onclick = () => {
   const o = b.dataset.opt; P[o] = !P[o]; sauverP();
   if (o === "son") Sons.actif = P.son;
   if (o === "contraste") appliquerTheme();
   Sons.jouer("clic"); majReglages();
 });
-$("rowMusique").onclick = () => {
-  P.musique = (P.musique + 1) % (C.MUSIQUES.length + 1); sauverP();
-  Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); majReglages();
-};
+$("rowMusique").onclick = ouvrirRapide;
+$("fenRapide").addEventListener("click", () => { if (!$("ecranReglages").classList.contains("cache")) setTimeout(majReglages, 0); });
 function appliquerTheme() {
   html.dataset.theme = C.THEMES.includes(P.theme) ? P.theme : "neon";
   html.classList.toggle("contraste", P.contraste);
@@ -706,7 +726,7 @@ function appliquerTheme() {
 let musiqueLancee = false;
 function lancerMusique() {
   Sons.precharger();
-  if (!musiqueLancee && P.musique) { musiqueLancee = true; Sons.musiqueChoisie = P.musique; Sons.setMusique(P.musique); }
+  if (!musiqueLancee && musiqueActive()) { musiqueLancee = true; Sons.musiqueChoisie = musiqueActive(); Sons.setMusique(musiqueActive()); }
 }
 document.addEventListener("pointerdown", lancerMusique, { once: true });
 
@@ -729,6 +749,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && P.c
   appliquerTheme();
   preparerAccueilRapide();
   Sons.actif = P.son;
+  Sons.setVolumeMusique(P.volMusique / 100); Sons.setVolumeEffets(P.volEffets / 100);
   await I18N.utiliser(P.lang || C.LANGUE_DEFAUT);   // français à la première ouverture
   P.lang = I18N.code; sauverP();
   if (!C.LONGUEURS.includes(P.n)) P.n = 6;

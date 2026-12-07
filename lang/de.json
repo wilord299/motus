@@ -128,5 +128,8 @@
  "splash.tap": "Zum Starten tippen",
  "splash.sub": "Das Spiel ums versteckte Wort · Rot = richtig, Gelb = falsche Stelle",
  "common.on": "An",
+ "quick.title": "Schnelleinstellungen",
+ "quick.volume": "Lautstärke",
+ "quick.track": "Musik wählen",
  "common.menu": "Menü"
 }
