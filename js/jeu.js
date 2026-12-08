@@ -52,10 +52,28 @@ let toastT;
 function toast(msg) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1800); }
 function message(h) { $("message").innerHTML = h; }
 
-const drapeau = code => `img/drapeaux/${code}.png`;
+// Symbole de chaque langue : une lettre typique de son écriture, sur sa couleur
+const SYMBOLES = {
+  fr: { g: "É",  c1: "#2f6bff", c2: "#1a3fa8" },   // é, la lettre accentuée la plus fréquente du français
+  en: { g: "W",  c1: "#e8364a", c2: "#9e1b2c" },   // w, typique de l'anglais
+  es: { g: "Ñ",  c1: "#ffb400", c2: "#d9480f" },   // ñ, propre à l'espagnol
+  de: { g: "ß",  c1: "#3a3a3a", c2: "#111111", t: "#ffcc00" },   // eszett, propre à l'allemand
+  pt: { g: "Ã",  c1: "#1aa260", c2: "#0b6b3a" },   // ã, typique du portugais
+  it: { g: "È",  c1: "#19a974", c2: "#d7263d" },   // è (« è » = « est »)
+  ru: { g: "Я",  c1: "#3b5bdb", c2: "#c92a2a" },   // я, lettre cyrillique emblématique
+  ar: { g: "ض",  c1: "#0f9d58", c2: "#0b5e36" }    // ض : l'arabe est « la langue du ḍād »
+};
+function iconeLangue(el, code) {
+  const s = SYMBOLES[code] || SYMBOLES.en;
+  el.textContent = s.g;
+  el.style.setProperty("--l1", s.c1); el.style.setProperty("--l2", s.c2); el.style.setProperty("--lt", s.t || "#fff");
+  el.setAttribute("lang", code); el.setAttribute("aria-hidden", "true");
+}
+const htmlIcone = code => { const s = SYMBOLES[code] || SYMBOLES.en; return `<span class="ico-langue" lang="${code}" aria-hidden="true" style="--l1:${s.c1};--l2:${s.c2};--lt:${s.t || "#fff"}">${s.g}</span>`; };
 function majLangueAffichee() {
   const c = I18N.code, nom = I18N.nom(c);
-  [["badgeDrapeau"], ["heroDrapeau"], ["rpDrapeau"], ["hudDrapeau"]].forEach(([id]) => { const e = $(id); if (e) { e.src = drapeau(c); e.alt = nom; } });
+  ["badgeDrapeau", "heroDrapeau", "rpDrapeau", "hudDrapeau"].forEach(id => { const e = $(id); if (e) iconeLangue(e, c); });
+  document.querySelectorAll("[data-ico]").forEach(e => iconeLangue(e, e.dataset.ico));
   $("badgeCode").textContent = c.toUpperCase();
   $("badgeLangue").setAttribute("aria-label", `${t("settings.language")} · Language : ${nom}`);
   $("heroLangueNom").textContent = nom; $("rpLangueNom").textContent = nom;
@@ -179,7 +197,7 @@ document.querySelectorAll("#rpClavier button").forEach(b => b.onclick = () => {
 $("rowLangue").onclick = ouvrirLangues;
 async function ouvrirLangues() {
   await Promise.all(C.LANGUES.map(l => I18N.charger(l)));
-  $("listeLangues").innerHTML = C.LANGUES.map(l => `<button data-lang="${l}" aria-pressed="${l === I18N.code}" lang="${l}"><img src="${drapeau(l)}" alt="">${echapper(I18N.nom(l))}</button>`).join("");
+  $("listeLangues").innerHTML = C.LANGUES.map(l => `<button data-lang="${l}" aria-pressed="${l === I18N.code}" lang="${l}">${htmlIcone(l)}${echapper(I18N.nom(l))}</button>`).join("");
   $("fenLangues").classList.remove("cache");
 }
 $("fenLangues").addEventListener("click", e => {
@@ -208,7 +226,7 @@ async function lancer(mode) {
   Sons.precharger(); Sons.jouer("clic");
   S = { mode, lang: P.lang, n: P.n, points: 0, serieSession: 0, trouves: 0, restant: C.CHRONO_SECONDES, dernier: "" };
   montrer("ecranJeu");
-  $("hudDrapeau").src = drapeau(S.lang); $("hudDrapeau").alt = I18N.nom(S.lang);
+  iconeLangue($("hudDrapeau"), S.lang);
   $("hudMode").textContent = `${S.lang.toUpperCase()} · ${t({ classique: "mode.classic", chrono: "mode.chrono", serie: "mode.streak", entrainement: "mode.practice", defi: "mode.daily" }[mode])} · ${t("game.letters", { n: S.n })}`;
   $("hudSerie").classList.add("cache");   // la série s'affiche dans les résultats
   $("anneau").classList.toggle("cache", mode === "entrainement" || (!P.chronoVisible && mode !== "chrono"));
@@ -432,12 +450,17 @@ async function finMot(gagne) {
     const derniere = Math.min(g.ligne, C.ESSAIS) - 1;
     const ligne = $("l" + derniere);
     ligne.classList.remove("inexistant");
+    // on efface d'abord le dernier essai pour que les lettres révélées se voient bien
+    ligne.classList.add("efface");
+    for (let c = 0; c < S.n; c++) { const e = cas(derniere, c); e.className = "c vide-revele"; e.querySelector("b").textContent = ""; }
+    await pause(350);
+    ligne.classList.remove("efface"); ligne.classList.add("revelation");
     for (let c = 0; c < S.n; c++) {
       if (g !== G) return;
       const e = cas(derniere, c);
       e.className = "c"; void e.offsetWidth;
       e.querySelector("b").textContent = g.mot[c];
-      e.classList.add("r");
+      e.classList.add("r", "revele");                   // éclat lumineux, une lettre à la fois
       Sons.jouer("rouge");
       await pause(C.DELAI_REVELATION);
     }
@@ -450,20 +473,33 @@ async function finMot(gagne) {
     if (S && !S.termine && g === G) nouveauMot();
     return;
   }
-  if (S.mode === "serie" && !gagne) { await pause(1000); return finSession("serie"); }
-
-  await pause(gagne ? 2300 : 1000);
+  // 1) explication du mot tout de suite après la grille  2) pub  3) score + poursuivre ou menu
+  await pause(gagne ? 1300 : 1000);
   if (g !== G) return;
+  await afficherExplication(gagne, g);
+  if (g !== G || !S) return;
+  if (S.mode === "serie" && !gagne) return finSession("serie");
   motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub); await Pub.peutEtre(motsDepuisPub);   // pub entre chaque partie
+  if (g !== G || !S) return;
   afficherResultat(gagne, p, record, g);
 }
 
-function afficherResultat(gagne, p, record, g) {
-  $("resRecord").classList.toggle("cache", !record);
+// Fenêtre 1 : le verdict, le mot et son explication ; « Continuer » passe à la suite
+function afficherExplication(gagne, g) {
   const titre = $("resTitre");
   titre.textContent = gagne ? t("result.found") : t("result.lost");
   titre.classList.toggle("perdu", !gagne);
   $("resMot").innerHTML = [...g.mot].map(x => `<i>${echapper(x)}</i>`).join("");
+  $("resNature").textContent = "";
+  $("resDef").textContent = t("result.loading");
+  $("fenExplication").classList.remove("cache");
+  if (gagne) pluieConfettis(); else $("confettisRes").innerHTML = "";
+  DICO.definition(S.lang, S.n, g.mot).then(d => afficherDefinition(d, g.mot));
+  return new Promise(ok => { $("expContinuer").onclick = () => { Sons.jouer("clic"); $("fenExplication").classList.add("cache"); ok(); }; });
+}
+
+function afficherResultat(gagne, p, record, g) {
+  $("resRecord").classList.toggle("cache", !record);
   const serie = S.mode === "classique" || S.mode === "defi" ? stats(S.lang, S.n).serie : S.serieSession;
   $("resChiffres").innerHTML = [
     [gagne ? `${g.lignes.length}/${C.ESSAIS}` : `–/${C.ESSAIS}`, t("result.tries")],
@@ -481,12 +517,8 @@ function afficherResultat(gagne, p, record, g) {
     ].map(([a, b]) => `<div><span>${echapper(a)}</span><b>${echapper(b)}</b></div>`).join("") +
       `<hr><div class="total"><span>${echapper(t("result.total"))}</span><b>${fmtNb(p.total)} ${echapper(t("game.pts"))}</b></div>`;
   } else pts.classList.add("cache");
-  $("resNature").textContent = "";
-  $("resDef").textContent = t("result.loading");
   $("resSuivant").textContent = S.mode === "defi" ? t("result.menu") : t("result.next");
   $("fenResultat").classList.remove("cache");
-  if (gagne) pluieConfettis();
-  DICO.definition(S.lang, S.n, g.mot).then(d => afficherDefinition(d, g.mot));
 }
 
 // Format des définitions d'origine : segments séparés par « | »
@@ -613,6 +645,7 @@ $("clavier").addEventListener("click", e => {
 // Clavier physique (ordinateur)
 document.addEventListener("keydown", e => {
   if ($("ecranJeu").classList.contains("cache") || e.target === $("saisieNative") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("fenExplication").classList.contains("cache")) { if (e.key === "Enter") $("expContinuer").click(); return; }
   if (!$("fenResultat").classList.contains("cache")) { if (e.key === "Enter") $("resSuivant").click(); return; }
   if (modaleOuverte()) return;
   if (e.key === "Enter") { e.preventDefault(); valider(); }

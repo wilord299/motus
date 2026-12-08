@@ -463,3 +463,28 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .btn-indice[disabled]{filter:grayscale(1);opacity:.45;box-shadow:none}
 [data-theme=tuiles] .btn-indice,[data-theme=verre] .btn-indice{background:linear-gradient(145deg,#ffe866,#ffc400);color:#3b2a00;border:0}
 @media (max-width:360px){.indice-txt{display:none}.btn-indice{padding:0 5px}}
+
+/* ---------- Symboles de langue (remplacent les drapeaux) ---------- */
+.ico-langue{width:30px;height:30px;flex:none;border-radius:50%;display:inline-grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--l1,#3ee6ff) 85%,#fff),var(--l1,#3ee6ff) 45%,var(--l2,#1a3fa8));
+  color:var(--lt,#fff);font:900 17px/1 Inter,system-ui,"Segoe UI",Tahoma,sans-serif;text-shadow:0 1px 2px #0005;
+  box-shadow:inset 0 1px 0 #ffffff70,0 2px 6px #0004}
+.ico-langue[lang=ar]{font:700 19px/1 system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;padding-bottom:3px}
+.ico-langue.petit{width:20px;height:20px;font-size:11px}
+.ico-langue.petit[lang=ar]{font-size:13px;padding-bottom:2px}
+.choix-langue .ico-langue{flex:none;width:32px;height:32px;font-size:18px}
+.langues .ico-langue,.langues-rapides .ico-langue{width:28px;height:28px;font-size:15px}
+
+/* ---------- Perte : révélation du mot bien visible ---------- */
+.ligne.efface .c{transition:opacity .3s,transform .3s;opacity:.25;transform:scale(.9)}
+.c.vide-revele{background:var(--absent);border-color:transparent;box-shadow:none}
+.c.revele{z-index:2;animation:revele .6s cubic-bezier(.2,1.6,.4,1) both}
+.c.revele i{box-shadow:0 0 0 3px #fff,0 0 calc(26px*var(--halo) + 8px) var(--rouge),0 0 calc(50px*var(--halo)) color-mix(in srgb,var(--rouge) 60%,transparent)}
+.c.revele b{text-shadow:0 0 10px #fff}
+@keyframes revele{0%{transform:scale(.3);filter:brightness(2.4)}55%{transform:scale(1.28);filter:brightness(1.8)}100%{transform:scale(1);filter:brightness(1)}}
+.ligne.revelation .c.revele:not(:last-child) i{transition:box-shadow .6s}
+
+/* ---------- Fenêtres de fin ---------- */
+.res-titre.petit{font-size:24px;text-shadow:none}
+#fenExplication .res-def #resDef{max-height:46vh}
+#fenExplication .btn{margin-top:4px}

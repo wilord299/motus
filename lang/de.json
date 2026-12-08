@@ -133,5 +133,7 @@
  "quick.track": "Musik wählen",
  "game.hintShort": "+1 Buchst.",
  "game.hintLong": "Tipp: einen Buchstaben aufdecken",
+ "common.continue": "Weiter",
+ "result.scoreTitle": "Dein Ergebnis",
  "common.menu": "Menü"
 }

@@ -133,5 +133,7 @@
  "quick.track": "Выбор музыки",
  "game.hintShort": "+1 буква",
  "game.hintLong": "Подсказка: открыть букву",
+ "common.continue": "Продолжить",
+ "result.scoreTitle": "Ваш результат",
  "common.menu": "Меню"
 }

@@ -133,5 +133,7 @@
  "quick.track": "Choose the music",
  "game.hintShort": "+1 letter",
  "game.hintLong": "Hint: reveal a letter",
+ "common.continue": "Continue",
+ "result.scoreTitle": "Your score",
  "common.menu": "Menu"
 }

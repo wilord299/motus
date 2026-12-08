@@ -133,5 +133,7 @@
  "quick.track": "Escolher a música",
  "game.hintShort": "+1 letra",
  "game.hintLong": "Dica: revelar uma letra",
+ "common.continue": "Continuar",
+ "result.scoreTitle": "A sua pontuação",
  "common.menu": "Menu"
 }
