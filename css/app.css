@@ -488,3 +488,100 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .res-titre.petit{font-size:24px;text-shadow:none}
 #fenExplication .res-def #resDef{max-height:46vh}
 #fenExplication .btn{margin-top:4px}
+
+/* =====================================================================
+   2.6 — Accueil animé, offre « sans pub », achats par langue
+   ===================================================================== */
+/* Lettres qui flottent en arrière-plan (visible seulement sur l'accueil) */
+.fond-lettres{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s}
+body:has(#ecranAccueil:not(.cache)) .fond-lettres{opacity:1}
+.fond-lettres i{position:absolute;left:var(--x);bottom:-80px;width:var(--t);height:var(--t);border-radius:22%;display:grid;place-items:center;
+  font:900 calc(var(--t)*.55)/1 Inter,system-ui,"Segoe UI",Tahoma,sans-serif;font-style:normal;color:var(--encre);
+  border:1px solid var(--case-bord);background:var(--case);opacity:.16;
+  animation:flotte var(--d) linear var(--dl) infinite}
+.fond-lettres i.r{background:var(--rouge);border-color:transparent;color:#fff;opacity:.2;box-shadow:0 0 calc(18px*var(--halo)) var(--rouge)}
+.fond-lettres i.y{border-radius:50%;background:var(--jaune);border-color:transparent;color:#05070f;opacity:.2}
+@keyframes flotte{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(calc(-100vh - 140px)) rotate(var(--rot))}}
+#ecranAccueil{z-index:1}
+
+/* Le mot de l'accueil, lettre par lettre */
+.mot-accueil{display:flex;justify-content:center;gap:clamp(5px,1.8vw,9px);margin:-2px 0 -4px;cursor:pointer;min-height:clamp(48px,15vw,64px)}
+.mot-accueil i{width:clamp(48px,15vw,64px);height:clamp(48px,15vw,64px);border-radius:var(--case-r,12px);display:grid;place-items:center;position:relative;
+  font:900 clamp(26px,8.5vw,36px)/1 Inter,system-ui,"Segoe UI",Tahoma,sans-serif;font-style:normal;
+  background:var(--case);border:1px solid var(--case-bord);box-shadow:var(--case-ombre)}
+.mot-accueil[lang=ar] i{font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;font-weight:700;padding-bottom:6px}
+.mot-accueil i b{opacity:0;transform:scale(.4);transition:opacity .15s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+.mot-accueil i.r{background:linear-gradient(180deg,color-mix(in srgb,var(--rouge) 80%,#fff),var(--rouge));border-color:transparent;color:#fff;
+  box-shadow:0 0 calc(18px*var(--halo)) var(--rouge),inset 0 1px 0 #fff6}
+.mot-accueil i.r b{opacity:1;transform:none;text-shadow:0 0 10px #fff8}
+.mot-accueil i.revele{animation:revele .55s cubic-bezier(.2,1.6,.4,1) both}
+.mot-accueil i::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,#ffffff90 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;opacity:0}
+.mot-accueil.fini i{animation:vague 4.5s ease-in-out infinite;animation-delay:calc(var(--k)*.12s + .6s)}
+.mot-accueil.fini i::after{animation:reflet 4.5s ease-in-out infinite;animation-delay:calc(var(--k)*.12s + .6s)}
+@keyframes vague{0%,12%,100%{transform:none}5%{transform:translateY(-9px) scale(1.06)}}
+@keyframes reflet{0%,8%{opacity:1;background-position:120% 0}18%,100%{opacity:0;background-position:-30% 0}}
+
+/* Plus de mouvement : cartes qui entrent en cascade, icônes qui respirent, bouton Jouer qui brille */
+#ecranAccueil:not(.cache) .hero,#ecranAccueil:not(.cache) .carte-sanspub,#ecranAccueil:not(.cache) .mode,#ecranAccueil:not(.cache) .chiffres>div{animation:entre .5s cubic-bezier(.2,1.2,.4,1) both}
+#ecranAccueil:not(.cache) .hero{animation-delay:.05s}
+#ecranAccueil:not(.cache) .carte-sanspub{animation-delay:.12s}
+#ecranAccueil:not(.cache) .mode:nth-child(1){animation-delay:.16s}
+#ecranAccueil:not(.cache) .mode:nth-child(2){animation-delay:.22s}
+#ecranAccueil:not(.cache) .mode:nth-child(3){animation-delay:.28s}
+#ecranAccueil:not(.cache) .mode:nth-child(4){animation-delay:.34s}
+#ecranAccueil:not(.cache) .chiffres>div{animation-delay:.4s}
+@keyframes entre{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.mode .ic2{animation:respire 3.2s ease-in-out infinite}
+.mode:nth-child(2) .ic2{animation-delay:.8s}.mode:nth-child(3) .ic2{animation-delay:1.6s}.mode:nth-child(4) .ic2{animation-delay:2.4s}
+@keyframes respire{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-4deg) scale(1.05)}}
+.hero-jouer{position:relative;overflow:hidden}
+.hero-jouer::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff70 50%,transparent 70%);transform:translateX(-120%);animation:brille 3.6s ease-in-out 1.5s infinite}
+@keyframes brille{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.hero{position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;inset-inline-end:-80px;top:-90px;pointer-events:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 35%,transparent),transparent 70%);animation:derive 9s ease-in-out infinite alternate}
+@keyframes derive{to{transform:translate(-60px,50px) scale(1.25)}}
+.hero>*{position:relative}
+
+/* Carte « Retirer les pubs » de l'accueil */
+.carte-sanspub{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;text-align:start;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--jaune) 22%,transparent),color-mix(in srgb,var(--rouge) 16%,transparent));
+  border:1px solid color-mix(in srgb,var(--jaune) 55%,transparent)}
+[data-theme=tuiles] .carte-sanspub{background:linear-gradient(135deg,#fff4c2,#ffe1e6)}
+.sp-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#ffe866,#ffc400);color:#3b2a00;box-shadow:0 4px 12px rgba(255,200,0,.35)}
+.sp-txt{flex:1;display:flex;flex-direction:column}
+.sp-txt b{font-size:15px;font-weight:800}.sp-txt small{font-size:12px;color:var(--doux)}
+.carte-sanspub em{font-style:normal;font-weight:900;font-size:15px;padding:8px 12px;border-radius:12px;background:var(--jaune);color:#2b2000;white-space:nowrap}
+.carte-sanspub.achete{background:var(--panneau);border-color:var(--bord)}
+.carte-sanspub.achete .sp-ico{background:#34c759;color:#fff;box-shadow:none}
+.carte-sanspub.achete .sp-barre{display:none}
+.carte-sanspub.achete em{background:#34c759;color:#fff}
+.carte-sanspub:not(.achete) em{animation:pulseTap 2.2s ease-in-out infinite}
+
+/* Fenêtre d'offre */
+.fenetre.offre{text-align:center;gap:12px}
+.offre-haut{display:flex;justify-content:center;align-items:center;gap:0;margin-top:4px}
+.offre-haut .ico-langue{width:58px;height:58px;font-size:30px;z-index:1}
+.offre-haut .ico-langue[lang=ar]{font-size:32px}
+.offre-nopub{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;margin-inline-start:-12px;background:linear-gradient(145deg,#ffe866,#ffc400);color:#3b2a00;transform:rotate(8deg);box-shadow:0 6px 18px rgba(255,200,0,.4)}
+.offre-nopub svg{width:34px;height:34px}
+.offre-texte{margin:0;font-size:16px;line-height:1.45}
+.offre-plus{list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:start;border-radius:16px;background:var(--panneau);border:1px solid var(--bord);font-size:14px}
+.offre-plus li::before{content:"✓";display:inline-block;width:22px;font-weight:900;color:#34c759}
+.offre-acheter{font-size:17px;background:linear-gradient(145deg,#ffe866,#ffc400)!important;color:#2b2000!important;box-shadow:0 6px 20px rgba(255,200,0,.4)!important;animation:pulseTap 2s ease-in-out infinite}
+.offre-acheter[disabled]{animation:none;opacity:.7}
+.offre-demo{color:var(--doux);font-size:12px}
+.fenetre.offre .lien-danger{min-height:32px}
+
+/* Réglages : liste des dictionnaires */
+.aide-texte.haut{margin:-4px 0 8px}
+.achats-liste{display:flex;flex-direction:column}
+.achat-ligne{display:flex;align-items:center;gap:12px;min-height:50px;width:100%;text-align:start;border-top:1px solid var(--bord)}
+.achat-ligne:first-child{border-top:0}
+.achat-ligne .ico-langue{width:28px;height:28px;font-size:15px}
+.achat-ligne span:not(.ico-langue){flex:1;font-weight:600}
+.achat-ligne em{font-style:normal;font-weight:800;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--jaune);color:#2b2000;white-space:nowrap}
+.achat-ligne.achete em{background:transparent;color:#34c759;padding:6px 0}
+#regAchats .lien-danger{display:block;margin:6px auto 0}
+#ecranAccueil>*{flex-shrink:0}   /* l'accueil défile au lieu d'écraser les cartes */

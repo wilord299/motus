@@ -2,7 +2,7 @@
 //  iMotus v2 — configuration générale
 // =====================================================================
 window.CONFIG = {
-  VERSION: "2.5.0",
+  VERSION: "2.6.0",
   NOM_JEU: "iMOTUS",              // ⚠️ choisis ton propre nom avant publication (« Motus » est une marque)
   LONGUEURS: [5, 6, 7],
   ESSAIS: 6,
@@ -74,10 +74,27 @@ window.CONFIG = {
 
   THEMES: ["neon", "plateau", "verre", "tuiles"],
 
-  // ---- Publicité AdMob ----
+  // ---- Accueil : le mot qui s'écrit lettre par lettre, dans l'écriture de la langue choisie ----
+  MOT_ACCUEIL: { latin: "MOTUS", ru: "МОТУС", ar: "موتوس" },
+  ACCUEIL_DELAI_LETTRE: 260,      // ms entre deux lettres (un bip « lettre bien placée » chacune)
+
+  // ---- Publicité AdMob (compte eMotus · pub-1025703022974390) ----
   PUB_ACTIVE: true,
   PUB_TOUS_LES_N_MOTS: 1,         // une pub entre chaque partie
-  PUB_TEST: true,                 // ⚠️ false seulement avec tes vrais identifiants
-  ADMOB_ID_ANDROID: "ca-app-pub-3940256099942544/1033173712",   // identifiant de TEST Google
-  ADMOB_ID_IOS:     "ca-app-pub-3940256099942544/4411468910"    // identifiant de TEST Google
+  PUB_TEST: true,                 // true = pubs de test Google · false = vraies pubs (seulement l'app publiée !)
+  ADMOB: {
+    TEST: { android: "ca-app-pub-3940256099942544/1033173712", ios: "ca-app-pub-3940256099942544/4411468910" },
+    PROD: { android: "ca-app-pub-1025703022974390/2237362974", ios: "ca-app-pub-1025703022974390/7244925888" },
+    // App ID : pas utilisé ici, il va dans AndroidManifest.xml et Info.plist (voir ACHATS-PUB.md)
+    APP_ID: { android: "ca-app-pub-1025703022974390~4013479078", ios: "ca-app-pub-1025703022974390~1910059919" }
+  },
+
+  // ---- Achats intégrés : un dictionnaire (langue) débloqué = plus de pub dans cette langue ----
+  ACHATS: {
+    ACTIF: true,
+    PREFIXE: "emotus_dico_",      // identifiants produits : emotus_dico_fr, emotus_dico_en, emotus_dico_ar…
+    PRIX_DEFAUT: "10 $",          // affiché tant que le magasin n'a pas donné le vrai prix (et dans le navigateur)
+    OFFRE_APRES_PUB: true,        // après chaque pub : proposer d'enlever la pub
+    OFFRE_AU_DEPART: true         // à l'ouverture du jeu (au plus une fois par jour)
+  }
 };

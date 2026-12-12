@@ -8,6 +8,8 @@ window.Pub = (() => {
   const AdMob = cap && cap.Plugins && cap.Plugins.AdMob;
   const plateforme = cap && cap.getPlatform ? cap.getPlatform() : "web";
   let prete = false;
+  // Identifiant selon le réglage PUB_TEST (test Google / production eMotus)
+  const idPub = () => CONFIG.ADMOB[CONFIG.PUB_TEST ? "TEST" : "PROD"][plateforme === "ios" ? "ios" : "android"];
 
   async function init() {
     // Dans l'app : enlever la barre « ^ v ✓ » au-dessus du clavier iPhone (plugin @capacitor/keyboard)
@@ -28,27 +30,31 @@ window.Pub = (() => {
     if (!AdMob) return;
     try {
       await AdMob.prepareInterstitial({
-        adId: plateforme === "ios" ? CONFIG.ADMOB_ID_IOS : CONFIG.ADMOB_ID_ANDROID,
+        adId: idPub(),
         isTesting: CONFIG.PUB_TEST
       });
       prete = true;
     } catch (e) { prete = false; }
   }
 
-  // Affiche une pub si c'est le moment ; renvoie une promesse résolue quand la pub est fermée
-  async function peutEtre(motsJoues) {
-    if (!CONFIG.PUB_ACTIVE || motsJoues === 0 || motsJoues % CONFIG.PUB_TOUS_LES_N_MOTS) return;
+  // Affiche une pub si c'est le moment et si la langue n'a pas été achetée.
+  // Renvoie true quand une pub a vraiment été montrée (pour proposer ensuite l'achat).
+  async function peutEtre(motsJoues, lang) {
+    if (!CONFIG.PUB_ACTIVE || motsJoues === 0 || motsJoues % CONFIG.PUB_TOUS_LES_N_MOTS) return false;
+    if (window.Achats && Achats.possede(lang)) return false;          // dictionnaire débloqué : pas de pub
     if (AdMob) {
       if (!prete) { await preparer(); }
-      if (!prete) return;
-      try { await AdMob.showInterstitial(); } catch (e) {}
+      if (!prete) return false;
+      let vue = true;
+      try { await AdMob.showInterstitial(); } catch (e) { vue = false; }
       prete = false; preparer(); // précharge la suivante
-      return;
+      return vue;
     }
     // Simulation dans le navigateur
     const v = document.getElementById("pubDemo");
     v.classList.remove("cache");
     await new Promise(ok => document.getElementById("pubFermer").onclick = () => { v.classList.add("cache"); ok(); });
+    return true;
   }
 
   return { init, peutEtre };

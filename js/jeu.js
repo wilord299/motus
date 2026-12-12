@@ -104,6 +104,8 @@ function majAccueil() {
   $("chTemps").textContent = s.mTemps ? fmtTemps(s.mTemps) : "–";
   $("chVict").textContent = s.joues ? Math.round(100 * s.gagnes / s.joues) + " %" : "–";
   majDefi();
+  majCarteSansPub();
+  animerMotAccueil();
 }
 function majDefi() {
   const d = new Date(), etat = DEFIS[`${aujourdhui()}|${P.lang}|${P.n}`];
@@ -213,6 +215,7 @@ async function changerLangue(code) {
   if (visible === "ecranJeu") { arreterSession(); montrer("ecranAccueil"); } else montrer(visible);
   dessinerClavier();
   DICO.charger(P.lang, P.n).catch(() => {});
+  dessinerFondLettres();
 }
 
 // =====================================================================
@@ -479,7 +482,8 @@ async function finMot(gagne) {
   await afficherExplication(gagne, g);
   if (g !== G || !S) return;
   if (S.mode === "serie" && !gagne) return finSession("serie");
-  motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub); await Pub.peutEtre(motsDepuisPub);   // pub entre chaque partie
+  motsDepuisPub++; stock.ecrire("pubCompteur", motsDepuisPub);
+  if (await Pub.peutEtre(motsDepuisPub, S.lang)) await offreApresPub(S.lang);   // pub entre chaque partie, puis offre « sans pub »
   if (g !== G || !S) return;
   afficherResultat(gagne, p, record, g);
 }
@@ -575,7 +579,9 @@ async function finSession(type) {
   sauverStats();
   if (G) { G.fini = true; G.verrou = true; } fermerSaisieNative();
   motsDepuisPub += 2; stock.ecrire("pubCompteur", motsDepuisPub);
-  await Pub.peutEtre(motsDepuisPub - (motsDepuisPub % C.PUB_TOUS_LES_N_MOTS));
+  const langSession = S.lang;
+  if (await Pub.peutEtre(motsDepuisPub - (motsDepuisPub % C.PUB_TOUS_LES_N_MOTS), langSession)) await offreApresPub(langSession);
+  if (!S) return;
   $("sesTitre").textContent = type === "chrono" ? t("session.chronoEnd") : t("session.streakEnd");
   $("sesChiffres").innerHTML = [[S.trouves, t("session.words")], [fmtNb(S.points), t("session.score")], [record ? "★" : "–", t("result.record")]]
     .map(([v, l]) => `<div><b>${echapper(v)}</b><small>${echapper(l)}</small></div>`).join("");
@@ -775,6 +781,7 @@ function majReglages() {
   document.querySelectorAll(".bascule[data-opt]").forEach(b => { b.setAttribute("aria-pressed", !!P[b.dataset.opt]); b.setAttribute("aria-label", b.closest(".opt").querySelector("b").textContent); });
   $("valMusique").textContent = P.musiqueOn ? t("settings.track", { n: P.piste }) : t("settings.off");
   $("version").textContent = `${C.NOM_JEU} · ${t("settings.version", { v: C.VERSION })}`;
+  majAchatsReglages();
 }
 $("themes").addEventListener("click", e => {
   const b = e.target.closest("[data-th]"); if (!b) return;
@@ -799,6 +806,129 @@ function appliquerTheme() {
 }
 
 // =====================================================================
+//  ACCUEIL ANIMÉ : le mot s'écrit lettre par lettre avec les bips de victoire
+// =====================================================================
+const motAccueil = () => C.MOT_ACCUEIL[famille(P.lang)] || C.MOT_ACCUEIL.latin;
+let animAccueil = 0, motDejaJoue = false;
+const splashVisible = () => !$("accueilRapide").classList.contains("cache");
+async function animerMotAccueil(premiere = false) {
+  const zone = $("motAccueil"), mot = [...motAccueil()];
+  const id = ++animAccueil;                         // une nouvelle animation annule la précédente
+  zone.setAttribute("dir", famille(P.lang) === "ar" ? "rtl" : "ltr");
+  zone.setAttribute("lang", P.lang);
+  zone.classList.remove("fini");
+  zone.innerHTML = mot.map((l, k) => `<i style="--k:${k}"><b>${echapper(l)}</b></i>`).join("");
+  if (splashVisible()) return;                      // on attend le toucher de l'écran d'ouverture (son débloqué)
+  await pause(premiere ? 250 : 350);
+  const tuiles = zone.querySelectorAll("i");
+  for (let k = 0; k < tuiles.length; k++) {
+    if (id !== animAccueil || $("ecranAccueil").classList.contains("cache")) return;
+    tuiles[k].classList.add("r", "revele");
+    Sons.jouer("rouge");                            // le bip « lettre bien placée »
+    vibrer(8);
+    await pause(C.ACCUEIL_DELAI_LETTRE);
+  }
+  if (id !== animAccueil) return;
+  zone.classList.add("fini");                       // vague + reflet en boucle
+  if (premiere && !motDejaJoue) { motDejaJoue = true; Sons.jouer("gagne"); }
+}
+$("motAccueil").onclick = () => animerMotAccueil();
+
+// Lettres qui flottent doucement en arrière-plan de l'accueil (alphabet de la langue choisie)
+function dessinerFondLettres() {
+  const al = [...C.ALPHABETS[famille(P.lang)]], n = 16;
+  $("fondLettres").innerHTML = Array.from({ length: n }, (_, i) => {
+    const l = al[Math.floor(Math.random() * al.length)];
+    const type = i % 5 === 0 ? "r" : i % 5 === 2 ? "y" : "";
+    const taille = 22 + Math.round(Math.random() * 26), x = Math.round((i + Math.random()) * 100 / n);
+    const duree = 16 + Math.random() * 14, delai = -Math.random() * duree;
+    return `<i class="${type}" style="--x:${x}%;--t:${taille}px;--d:${duree.toFixed(1)}s;--dl:${delai.toFixed(1)}s;--rot:${Math.round(Math.random() * 60 - 30)}deg"><b>${echapper(l)}</b></i>`;
+  }).join("");
+}
+
+// =====================================================================
+//  ACHATS : « sans pub » = dictionnaire de la langue débloqué
+// =====================================================================
+const nomLangue = l => I18N.nom(l);
+function majCarteSansPub() {
+  const c = $("carteSansPub");
+  c.classList.toggle("cache", !Achats.actif());
+  if (!Achats.actif()) return;
+  I18N.charger(P.lang).then(() => {
+    const ok = Achats.possede(P.lang), nom = nomLangue(P.lang);
+    c.classList.toggle("achete", ok);
+    $("spTitre").textContent = ok ? t("shop.ownedTitle", { lang: nom }) : t("shop.homeTitle", { lang: nom });
+    $("spSous").textContent = ok ? t("shop.ownedSub") : t("shop.homeSub");
+    $("spPrix").textContent = ok ? "✓" : Achats.prix(P.lang);
+  });
+}
+$("carteSansPub").onclick = () => { Sons.jouer("clic"); if (!Achats.possede(P.lang)) proposerAchat(P.lang); };
+
+// Fenêtre d'offre ; promesse résolue à la fermeture (true si acheté)
+let offreOuverte = false;
+async function proposerAchat(lang) {
+  if (!Achats.actif() || Achats.possede(lang) || offreOuverte) return false;
+  offreOuverte = true;
+  await I18N.charger(lang);
+  const nom = nomLangue(lang);
+  iconeLangue($("offreDrapeau"), lang);
+  $("offreTitre").textContent = t("shop.title");
+  $("offreTexte").textContent = t("shop.text", { lang: nom });
+  $("offreAcheter").textContent = t("shop.buy", { prix: Achats.prix(lang) });
+  $("offreAcheter").disabled = false;
+  $("offreDemo").classList.toggle("cache", Achats.natif());
+  $("fenOffre").classList.remove("cache");
+  return new Promise(fin => {
+    const fermer = r => { $("fenOffre").classList.add("cache"); offreOuverte = false; fin(r); };
+    $("offrePlusTard").onclick = () => { Sons.jouer("clic"); fermer(false); };
+    $("offreAcheter").onclick = async () => {
+      Sons.jouer("clic");
+      $("offreAcheter").disabled = true; $("offreAcheter").textContent = t("shop.pending");
+      const ok = await Achats.acheter(lang);
+      if (ok) { Sons.jouer("gagne"); toast(t("shop.thanks", { lang: nom })); fermer(true); }
+      else { toast(t("shop.error")); $("offreAcheter").disabled = false; $("offreAcheter").textContent = t("shop.buy", { prix: Achats.prix(lang) }); }
+    };
+    $("offreRestaurer").onclick = async () => {
+      Sons.jouer("clic");
+      await Achats.restaurer();
+      if (Achats.possede(lang)) { toast(t("shop.restored")); fermer(true); } else toast(t("shop.noneRestored"));
+    };
+  });
+}
+async function offreApresPub(lang) { if (C.ACHATS.OFFRE_APRES_PUB) await proposerAchat(lang); }
+function offreAuDepart() {
+  if (!C.ACHATS.OFFRE_AU_DEPART || !Achats.actif() || Achats.possede(P.lang)) return;
+  if ($("ecranAccueil").classList.contains("cache") || document.querySelector(".voile:not(.cache)")) return;
+  if (stock.lire("offreJour", "") === aujourdhui()) return;     // au plus une fois par jour
+  stock.ecrire("offreJour", aujourdhui());
+  proposerAchat(P.lang);
+}
+
+// Réglages : une ligne par langue, prix ou « ✓ sans pub »
+async function majAchatsReglages() {
+  $("regAchats").classList.toggle("cache", !Achats.actif());
+  if (!Achats.actif()) return;
+  await Promise.all(C.LANGUES.map(l => I18N.charger(l).catch(() => {})));
+  $("achatsListe").innerHTML = C.LANGUES.map(l => {
+    const ok = Achats.possede(l);
+    return `<button class="achat-ligne${ok ? " achete" : ""}" data-achat="${l}" lang="${l}">${htmlIcone(l)}<span>${echapper(nomLangue(l))}</span><em>${ok ? echapper(t("shop.owned")) : echapper(Achats.prix(l))}</em></button>`;
+  }).join("");
+  $("btnOublierAchats").classList.toggle("cache", Achats.natif() || !Achats.liste.length);
+}
+$("achatsListe").addEventListener("click", e => {
+  const b = e.target.closest("[data-achat]"); if (!b) return;
+  Sons.jouer("clic");
+  if (!Achats.possede(b.dataset.achat)) proposerAchat(b.dataset.achat);
+});
+$("btnRestaurer").onclick = async () => {
+  Sons.jouer("clic");
+  const n = await Achats.restaurer();
+  toast(n ? t("shop.restored") : t("shop.noneRestored"));
+  majAchatsReglages(); majCarteSansPub();
+};
+$("btnOublierAchats").onclick = () => { Achats.oublierSimulation(); toast("OK"); };
+
+// =====================================================================
 //  DÉMARRAGE
 // =====================================================================
 let musiqueLancee = false;
@@ -819,7 +949,12 @@ function preparerAccueilRapide() {
 $("accueilRapide").onclick = () => {
   lancerMusique(); Sons.jouer("rouge");
   $("accueilRapide").classList.add("parti");
-  setTimeout(() => $("accueilRapide").classList.add("cache"), 400);
+  setTimeout(() => {
+    $("accueilRapide").classList.add("cache");
+    animerMotAccueil(true);
+    // Offre à l'ouverture (une fois par jour), après l'écriture du mot
+    setTimeout(offreAuDepart, 1000 + [...motAccueil()].length * C.ACCUEIL_DELAI_LETTRE + 1600);
+  }, 400);
 };
 document.addEventListener("visibilitychange", () => { if (document.hidden && P.clavier === "natif") fermerSaisieNative(); });
 
@@ -834,6 +969,9 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && P.c
   dessinerClavier();
   montrer("ecranAccueil");
   DICO.charger(P.lang, P.n).catch(() => {});
+  dessinerFondLettres();
+  Achats.quandChange(() => { majCarteSansPub(); majAchatsReglages(); });
+  Achats.init().then(() => { majCarteSansPub(); majAchatsReglages(); });
   Pub.init();
 })();
 }
